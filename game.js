@@ -614,7 +614,7 @@ $("mode").onclick = () => {
 $("version").onclick = () =>
   popup(
     "আপডেট",
-    "<p>v0.4 • লাইনের প্যারা</p>তিন লাইনে বারো চরিত্র। কার কথায় কয় সেকেন্ড গেল, দেখুন রসিদে।<p>v0.3 • আজকে আবার কী ঝামেলা?</p>নতুন ফাইল, মামার চা, পাল্টা জবাব আর ভোগান্তির রসিদ।<p>২৭ ডিসেম্বর ২০২৬ • v0.2</p>থ্রিডি অফিস, হাঁটা ও দৌড়, টাচ কন্ট্রোল, ফটোকপি আর দুই রকম সময়সীমা।<p>v0.1 • প্রথম কাউন্টার গেম</p>",
+    "<p>v0.5 • পাল্টা জবাব</p>পরপর দুইবার সবুজে থামান। দ্বিতীয়বার গতি বাড়বে, লক্ষ্য ছোট হবে।<p>v0.4 • লাইনের প্যারা</p>তিন লাইনে বারো চরিত্র। কার কথায় কয় সেকেন্ড গেল, দেখুন রসিদে।<p>v0.3 • আজকে আবার কী ঝামেলা?</p>নতুন ফাইল, মামার চা, পাল্টা জবাব আর ভোগান্তির রসিদ।<p>২৭ ডিসেম্বর ২০২৬ • v0.2</p>থ্রিডি অফিস, হাঁটা ও দৌড়, টাচ কন্ট্রোল, ফটোকপি আর দুই রকম সময়সীমা।<p>v0.1 • প্রথম কাউন্টার গেম</p>",
     [["ঠিক আছে", noop]],
   );
 function show(s) {
@@ -881,38 +881,69 @@ function sendAway(event, missed) {
   trips++;
   say((missed ? "স্যার শুনলেন না! " : "") + event[4]);
 }
+let hitCount, sweepMs, width, reverse, displayed, pressedAt;
+function newSweep() {
+  width = hitCount ? 0.11 : 0.14;
+  sweepMs = (hitCount ? 620 : 730) + Math.random() * 100;
+  // Put the second target on the opposite half so repeating the tap won't work.
+  const right = hitCount ? zone < 0.5 : Math.random() < 0.5;
+  zone = (right ? 0.55 : 0.13) + Math.random() * 0.18;
+  reverse = Math.random() < 0.5;
+  pressedAt = null;
+  began = performance.now() + 250;
+  $("zone").style.left = zone * 100 + "%";
+  $("zone").style.width = width * 100 + "%";
+  $("hits").textContent = hitCount
+    ? "১/২ • আর একবার!"
+    : "০/২ • দুইবার সবুজে থামান";
+  updateNeedle(began);
+}
 function updateNeedle(t) {
-  let fraction = (Math.max(0, t - began) / 1050) % 2;
-  let place = 1 - Math.abs(1 - fraction);
-  $("needle").style.left = place * 100 + "%";
-  return place;
+  const fraction = (Math.max(0, t - began) / sweepMs) % 2;
+  displayed = reverse ? Math.abs(1 - fraction) : 1 - Math.abs(1 - fraction);
+  $("needle").style.left = displayed * 100 + "%";
 }
 function challenge(event) {
   show("challenge");
-  zone = 0.17 + Math.random() * 0.46;
-  began = performance.now();
+  hitCount = 0;
   popup(
     "পাল্টা জবাব",
     '<p class="quote">“' +
       event[5] +
-      '”</p>সবুজ ঘরে কাঁটা থামান। মিস হলে বাড়তি চক্কর!<div id="meter"><i id="zone" style="left:' +
-      zone * 100 +
-      '%"></i><i id="needle"></i></div>',
+      '”</p><strong id="hits"></strong><div id="meter"><i id="zone"></i><i id="needle"></i></div><small>একবার মিস করলেই বাড়তি চক্কর!</small>',
     [
       [
         "এখনই বলুন!",
         () => {
-          let place = updateNeedle(performance.now());
-          if (place >= zone && place <= zone + 0.3) {
-            wins++;
-            show("play");
-            advance(event[6]);
-          } else sendAway(event, true);
+          const place = pressedAt ?? displayed;
+          if (place < zone || place > zone + width)
+            return sendAway(event, true);
+          if (++hitCount === 1) {
+            panel.showModal();
+            newSweep();
+            beep(710);
+            return;
+          }
+          wins++;
+          show("play");
+          advance(event[6]);
         },
       ],
       ["থাক, ঘুরেই আসি", () => sendAway(event, false)],
     ],
   );
+  // Judge the frame the player saw at press time, not the later click release.
+  const btn = panel.querySelector("button");
+  btn.onpointerdown = () => {
+    pressedAt = displayed;
+  };
+  btn.onpointercancel = () => {
+    pressedAt = null;
+  };
+  btn.onkeydown = (e) => {
+    if (!e.repeat) pressedAt = displayed;
+  };
+  newSweep();
 }
 function use() {
   if (state !== "play") return;
@@ -1121,7 +1152,11 @@ function frame(t) {
     );
   } else if (state === "play") play(dt, t);
   if (state === "play") animateLines(dt, t);
-  if (state === "challenge") updateNeedle(t);
+  if (state === "challenge") {
+    updateNeedle(t);
+    requestAnimationFrame(frame);
+    return;
+  }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
