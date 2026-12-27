@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>কালকে আসেন</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;background:#102e29;height:100dvh}
+main{width:min(100vw,56.25dvh);aspect-ratio:9/16;position:relative;background:url(office.png) center/100% 100%;container-type:inline-size}
+button,output,footer{position:absolute;font:bold 5cqw system-ui;color:white;background:#06392e;border:solid .6cqw #ffce60;border-radius:3cqw;padding:1cqw;text-align:center}
+button{cursor:pointer;touch-action:manipulation}button:active{transform:scale(.95)}
+output{top:10%;height:8%;width:33%;display:grid;place-items:center;font-size:6cqw}
+#count{right:0}#msg{top:28%;left:24%;width:52%;height:13%;background:#fff1ce;color:#391e14;font-size:4.6cqw;line-height:1.25;border:solid .8cqw}
+.desk{top:42%;width:29%;height:12%;background:transparent;border:0;color:transparent}
+.desk:active{background:#ffdb5466}
+footer{bottom:0;width:100%;height:16%;display:grid;grid-template-columns:2fr 1fr;gap:2cqw;align-items:center;padding:3cqw}
+footer button{position:static;height:80%;font-size:4cqw}
+#play{background:#ffca49;color:#35190b;font-size:5cqw}
+dialog{max-width:min(90vw,400px);background:#fff3d6;border:4px solid #ca8831;border-radius:16px;font:18px system-ui;color:#15362d}dialog button{position:static;font-size:18px;padding:8px 20px}dialog::backdrop{background:#001b17bb}
+</style>
+<main aria-label="কালকে আসেন">
+<output id="time">00:30</output><output id="count">০ / ৩</output>
+<output id="msg">৩০ সেকেন্ডে ৩টি সিল নিন!</output>
+<button class="desk" style="left:3%">১</button><button class="desk" style="left:34%">২</button><button class="desk" style="right:3%">৩</button>
+<footer><button id="play">খেলা শুরু</button><button id="log">আপডেট</button></footer>
+</main>
+<dialog id="news"><strong>কালকে আসেন · v0.1</strong><p>২৭ ডিসেম্বর ২০২৬</p><p>প্রথম খেলা! বুদবুদে লেখা নম্বর দেখে টেবিলে চাপ দিন। প্রতি সিলের জন্য তিনবার সঠিক টেবিল বাছুন। ভুল হলে ৩ সেকেন্ড কমবে।</p><form method="dialog"><button>ফিরে যান</button></form></dialog>
+<script src="game.js"></script></html>
