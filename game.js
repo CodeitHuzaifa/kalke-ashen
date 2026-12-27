@@ -252,6 +252,35 @@ for (let x of [-3, 3]) {
   box(x, 0.99, 0.29, 2.6, 0.58, 0.1, wood);
   for (let s of [-1, 1]) box(x + s, 0.27, 0, 0.12, 0.54, 0.53, dark);
 }
+// The tea stall doubles as the unofficial information desk.
+names.push("চায়ের দোকান");
+spots.push([5.9, 3]);
+block(5.9, 3, 2.8, 1.2);
+const tea = group(scene, 5.9, 0, 3);
+shape(tea, 0, 0.55, 0, 2.8, 1.1, 1.2, green);
+shape(tea, 0, 1.12, 0, 2.95, 0.13, 1.3, wood);
+sign(tea, 0, 0.55, 0.62, 2.48, 0.76, "মামার চা", "#972b22");
+for (let i = -4; i <= 4; i++)
+  shape(
+    tea,
+    i * 0.33,
+    2.76,
+    0,
+    0.33,
+    0.22,
+    1.62,
+    i % 2 ? cream : 0xc62925,
+  ).rotation.x = 0.14;
+for (let a of [-1, 1]) shape(tea, a * 1.32, 1.86, 0, 0.08, 1.7, 0.08, dark);
+for (let i = 0; i < 4; i++) {
+  shape(tea, 0.15 + i * 0.27, 1.31, 0.21, 0.19, 0.26, 0.19, cream, disc);
+  shape(tea, 0.15 + i * 0.27, 1.445, 0.21, 0.15, 0.01, 0.15, wood, disc);
+}
+shape(tea, -0.79, 1.45, 0, 0.63, 0.57, 0.63, 0x798281, round);
+shape(tea, -0.79, 1.74, 0, 0.41, 0.08, 0.41, black, disc);
+shape(tea, -0.44, 1.55, 0, 0.12, 0.44, 0.12, 0x798281, disc).rotation.z = -0.82;
+person(5.9, 2, 0xee6242);
+block(5.9, 2, 0.7, 0.6);
 const hero = person(0, 3, 0xffb310, true);
 const marker = group(scene, 0, 0, 0);
 shape(
@@ -286,7 +315,7 @@ let state = "menu",
   phase = 0,
   notice = "",
   until = 0,
-  route = [0, 3, 1, 2],
+  route = [],
   sound = true,
   audio;
 function beep(freq) {
@@ -344,7 +373,7 @@ $("settings").onclick = options;
 $("help").onclick = () =>
   popup(
     "কীভাবে খেলবেন",
-    "<p>হলুদ তীর দেখে কাউন্টারের কাছে যান। E বা কথা বলুন চাপুন। ফটোকপি করে তিনটি সিল নিলেই জয়!</p><p>WASD / ↑ ↓ ← → অথবা জয়স্টিক দিয়ে হাঁটুন। স্ক্রিন টেনে চারপাশ দেখুন। Shift ধরে দৌড়ান। C দিয়ে ক্যামেরা বদলান। Esc দিয়ে থামুন।</p>",
+    "<p>হলুদ তীর দেখে কাউন্টারের কাছে যান। E বা কথা বলুন চাপুন। তিনটি সিল নিলেই জয়! ঝামেলায় পড়লে ঘুরে আসুন অথবা সবুজ ঘরে কাঁটা থামান। কথার সময় ঘড়ি থামে।</p><p>WASD / ↑ ↓ ← → অথবা জয়স্টিক দিয়ে হাঁটুন। স্ক্রিন টেনে চারপাশ দেখুন। Shift ধরে দৌড়ান। C দিয়ে ক্যামেরা বদলান। Esc দিয়ে থামুন।</p>",
     [["বুঝেছি", noop]],
   );
 $("mode").onclick = () => {
@@ -354,7 +383,7 @@ $("mode").onclick = () => {
 $("version").onclick = () =>
   popup(
     "আপডেট",
-    "<p>২৭ ডিসেম্বর ২০২৬ • v0.2</p>থ্রিডি অফিস, হাঁটা ও দৌড়, টাচ কন্ট্রোল, ফটোকপি আর দুই রকম সময়সীমা।<p>v0.1 • প্রথম কাউন্টার গেম</p>",
+    "<p>v0.3 • আজকে আবার কী ঝামেলা?</p>নতুন ফাইল, মামার চা, পাল্টা জবাব আর ভোগান্তির রসিদ।<p>২৭ ডিসেম্বর ২০২৬ • v0.2</p>থ্রিডি অফিস, হাঁটা ও দৌড়, টাচ কন্ট্রোল, ফটোকপি আর দুই রকম সময়সীমা।<p>v0.1 • প্রথম কাউন্টার গেম</p>",
     [["ঠিক আছে", noop]],
   );
 function show(s) {
@@ -374,6 +403,7 @@ function start() {
   show("play");
   step = yaw = until = 0;
   seconds = limit;
+  newCase();
   pos.set(0, 0, 4.9);
   hero.rotation.y = Math.PI;
   beep(420);
@@ -390,6 +420,10 @@ function pause() {
 }
 $("pause").onclick = pause;
 panel.oncancel = (e) => {
+  if (state === "talk" || state === "challenge") {
+    e.preventDefault();
+    return;
+  }
   if (state !== "menu") {
     e.preventDefault();
     panel.close();
@@ -397,41 +431,291 @@ panel.oncancel = (e) => {
     else home();
   }
 };
-function end(win) {
+// Weight, headline, clerk, errand, proof, comeback, retort
+const incidents = [
+  [
+    5,
+    "স্যার চায়ে",
+    "স্যার পাঁচ মিনিটের জন্য গেছেন। কোন পাঁচ মিনিট, সেটা বলে যান নাই।",
+    4,
+    "স্যারকে ডাকুন",
+    "ওই যে, জানালা দিয়ে দেখা যায়!",
+    "আচ্ছা, স্যার তো এইখানেই!",
+  ],
+  [
+    4,
+    "ডিজিটাল সেবা",
+    "অনলাইনে জমা দিছেন? খুব ভালো। এখন অনলাইনের একটা প্রিন্ট আনেন।",
+    3,
+    "ফর্ম প্রিন্ট করুন",
+    "স্যার, আপনার মেইলটা খোলেন",
+    "আরে! স্প্যামে ছিল!",
+  ],
+  [
+    3,
+    "ফাইল গায়েব",
+    "আপনার নীল ফাইলটা খুঁজে পাচ্ছি না। চায়ের মামা সব ফাইলের খবর রাখে।",
+    4,
+    "মামাকে জিজ্ঞেস করুন",
+    "আপনার কনুইটা একটু সরাবেন?",
+    "ওহ! এইটার উপরেই চা রাখছিলাম।",
+  ],
+  [
+    3,
+    "এক কপি কম",
+    "দুই কপি ছবি আনছেন কেন? একটা ফাইলে, একটা রেজিস্টারে। আমারটা কই?",
+    3,
+    "ছবি কপি করুন",
+    "খামের পেছনটা দেখেন",
+    "এই তো! ছবি এত ছোট কেন?",
+  ],
+  [
+    4,
+    "সার্ভার ডাউন",
+    "সার্ভার ঘুমায়। পাশের দোকানে নাকি ওয়াইফাই আছে।",
+    4,
+    "মামার হটস্পট নিন",
+    "স্যার, ফ্লাইট মোডটা অফ করেন",
+    "এইবার প্লেন নামছে। কাজও হইছে!",
+  ],
+  [
+    2,
+    "কলম সংকট",
+    "কলমটা একটু আগে একজন নিয়ে গেল। এখন দেখি কলমও নাই, লোকও নাই।",
+    4,
+    "মামার কলম ধার নিন",
+    "কানের পাশে ওইটা কী?",
+    "ওটা আমার ভালো কলম। আচ্ছা দেন।",
+  ],
+  [
+    2,
+    "বানানে গরমিল",
+    "ফর্মে লিখছেন মোঃ, কার্ডে মোহাম্মদ। এই দুইজন যে একজন তার প্রমাণ কই?",
+    3,
+    "কার্ডের কপি আনুন",
+    "দুই ছবির শার্টটাও তো এক!",
+    "ঠিক আছে, শার্ট সাক্ষী থাকল।",
+  ],
+  [
+    1,
+    "কপিরও কপি",
+    "মূল কাগজ রেখেই যান। তবে মূল কাগজ যে রেখে গেলেন তার একটা কপি লাগবে।",
+    3,
+    "রসিদ কপি করুন",
+    "স্যার, একটা ছবি তুলে রাখি?",
+    "তোলেন। আমারে ফ্রেমের বাইরে রাইখেন।",
+  ],
+];
+const files = [
+  ["জন্মসনদ সংশোধন", [0, 1, 2]],
+  ["হারানো সনদের নকল", [3, 1, 0, 2]],
+  ["ঠিকানা পরিবর্তন", [1, 0, 2]],
+  ["ট্রেড লাইসেন্স", [0, 3, 1, 2]],
+  ["নামের বানান সংশোধন", [1, 3, 0, 2]],
+];
+let seals,
+  visits,
+  copies,
+  teas,
+  wins,
+  fileTitle,
+  events,
+  detour,
+  returning,
+  lastCase,
+  previous = [],
+  zone,
+  began,
+  trips;
+function newCase() {
+  try {
+    const prior = JSON.parse(sessionStorage.getItem("office03-last"));
+    if (prior) {
+      lastCase = files[prior.file];
+      previous = incidents.filter((_, i) => prior.events.includes(i));
+    }
+  } catch {}
+  let choices = files.filter(
+    ([title, path]) => title !== lastCase?.[0] && path[0] !== lastCase?.[1][0],
+  );
+  lastCase = choices[Math.floor(Math.random() * choices.length)];
+  [fileTitle, route] = lastCase;
+  seals = visits = copies = teas = wins = trips = 0;
+  detour = null;
+  returning = false;
+  events = new Map();
+  const desks = route.filter((i) => i < 3);
+  let pool = incidents.filter((e) => !previous.includes(e));
+  previous = [];
+  // First clerk always has a story. Later clerks occasionally just do their job.
+  for (const desk of desks) {
+    if (events.size && Math.random() > (limit === 30 ? 0.38 : 0.68)) continue;
+    let eligible = pool.filter((e) => e[3] !== route[route.indexOf(desk) - 1]);
+    if (!eligible.length) eligible = pool;
+    let roll = Math.random() * eligible.reduce((a, e) => a + e[0], 0);
+    let event = eligible.find((e) => (roll -= e[0]) < 0);
+    events.set(desk, event);
+    previous.push(event);
+    pool = pool.filter((e) => e !== event);
+  }
+  try {
+    sessionStorage.setItem(
+      "office03-last",
+      JSON.stringify({
+        file: files.indexOf(lastCase),
+        events: previous.map((e) => incidents.indexOf(e)),
+      }),
+    );
+  } catch {}
+  notice = fileTitle + " • " + names[route[0]] + " থেকে শুরু";
+  until = performance.now() + 2900;
+}
+function currentDesk() {
+  return detour ?? route[step];
+}
+function target() {
+  const [x, z] = spots[currentDesk()];
+  return new T.Vector3(x, 0, z + 1.55);
+}
+function say(line) {
+  notice = line;
+  until = performance.now() + 2300;
+  beep(550);
+}
+function advance(line) {
+  if (route[step] < 3) seals++;
+  returning = false;
+  step++;
+  if (step === route.length) return end(true, line);
+  say(line);
+}
+function end(win, line) {
   show("end");
   beep(win ? 940 : 122);
+  const rank = !win
+    ? "আগামীকালের ভিআইপি"
+    : wins >= 2
+      ? "যুক্তির ব্যারিস্টার"
+      : teas >= 2
+        ? "চায়ের দোকানের শেয়ারহোল্ডার"
+        : copies >= 2
+          ? "ফটোকপি সমিতির সভাপতি"
+          : trips === 0
+            ? "এক কথায় কাজ আদায়"
+            : "অফিসের পুরনো মুখ";
   popup(
-    win ? "ফাইল পাস!" : "কালকে আসেন!",
-    win
-      ? "আজই কাজ হয়ে গেল! সময় লেগেছে " +
-          bn(Math.ceil(limit - seconds)) +
-          " সেকেন্ড।"
-      : "অফিস বন্ধ। স্যার বাসায় চলে গেছেন।",
+    win ? "আজকেই হইছে!" : "কালকে আসেন!",
+    '<p class="quote">' +
+      (win ? line : "ঘড়িতে চারটা। ফাইলটা এখানেই থাক, আপনি বাসায় যান।") +
+      '</p><div class="slip">ভোগান্তির রসিদ • ' +
+      fileTitle +
+      "<br>সিল " +
+      bn(seals) +
+      "/৩　 কাউন্টারে হাজিরা " +
+      bn(visits) +
+      " বার<br>ফটোকপি " +
+      bn(copies) +
+      "　 চায়ের দোকান " +
+      bn(teas) +
+      " বার<br>পাল্টা জবাবে জয় " +
+      bn(wins) +
+      "　 সময় " +
+      bn(Math.ceil(limit - Math.max(0, seconds))) +
+      " সেকেন্ড</div>উপাধি • " +
+      rank,
     [
-      ["আবার খেলুন", start],
+      ["নতুন ফাইল নিয়ে আসি", start],
       ["মেনু", home],
     ],
   );
 }
-function target() {
-  let [x, z] = spots[route[step]];
-  return new T.Vector3(x, 0, z + 1.55);
+function sendAway(event, missed) {
+  show("play");
+  detour = event[3];
+  trips++;
+  say((missed ? "স্যার শুনলেন না! " : "") + event[4]);
+}
+function updateNeedle(t) {
+  let fraction = (Math.max(0, t - began) / 1050) % 2;
+  let place = 1 - Math.abs(1 - fraction);
+  $("needle").style.left = place * 100 + "%";
+  return place;
+}
+function challenge(event) {
+  show("challenge");
+  zone = 0.17 + Math.random() * 0.46;
+  began = performance.now();
+  popup(
+    "পাল্টা জবাব",
+    '<p class="quote">“' +
+      event[5] +
+      '”</p>সবুজ ঘরে কাঁটা থামান। মিস হলে বাড়তি চক্কর!<div id="meter"><i id="zone" style="left:' +
+      zone * 100 +
+      '%"></i><i id="needle"></i></div>',
+    [
+      [
+        "এখনই বলুন!",
+        () => {
+          let place = updateNeedle(performance.now());
+          if (place >= zone && place <= zone + 0.3) {
+            wins++;
+            show("play");
+            advance(event[6]);
+          } else sendAway(event, true);
+        },
+      ],
+      ["থাক, ঘুরেই আসি", () => sendAway(event, false)],
+    ],
+  );
 }
 function use() {
   if (state !== "play") return;
   if (target().distanceTo(pos) > 1.95) {
-    notice = "হলুদ বৃত্তের কাছে যান";
-    beep(160);
-  } else {
-    notice = [
-      "সিল পেলেন! ফটোকপি আনেন।",
-      "কপি রেডি! এবার যাচাই।",
-      "আর একটা সিল বাকি!",
-    ][step++];
-    if (step === 4) return end(true);
-    beep(550);
+    say("হলুদ বৃত্তের কাছে যান");
+    return;
   }
-  until = performance.now() + 1350;
+  visits++;
+  const desk = currentDesk();
+  if (desk === 3) copies++;
+  if (desk === 4) teas++;
+  if (detour !== null) {
+    detour = null;
+    returning = true;
+    say(
+      (desk === 4 ? "মামা বলল, ‘কাজ শেষ!’" : "কপি রেডি!") +
+        " এবার " +
+        names[currentDesk()] +
+        "।",
+    );
+    return;
+  }
+  if (desk === 3) return advance("কপি নেন। খুচরা নাই, চকলেট নেন।");
+  const event = events.get(desk);
+  if (returning) return advance("এত তাড়াতাড়ি ফিরলেন? আচ্ছা সিল নেন।");
+  if (!event)
+    return advance(
+      [
+        "আজকে মেজাজ ভালো। সিল নেন।",
+        "কাউকে বইলেন না, একবারেই কাজ করে দিলাম।",
+        "ভাই, আপনার ফাইলের তো সবই ঠিক!",
+      ][desk],
+    );
+  show("talk");
+  beep(260);
+  popup(
+    event[1],
+    "<small>" +
+      fileTitle +
+      " • " +
+      names[desk] +
+      ' • ঘড়ি থেমে আছে</small><p class="quote">“' +
+      event[2] +
+      "”</p>",
+    [
+      [event[4] + " →", () => sendAway(event, false)],
+      ["পাল্টা জবাব • “" + event[5] + "”", () => challenge(event)],
+    ],
+  );
 }
 $("use").onclick = use;
 onkeydown = (e) => {
@@ -524,9 +808,9 @@ function play(dt, t) {
   let angle = Math.atan2(delta.x, -delta.z) + yaw;
   let arrow = "↑↗→↘↓↙←↖"[((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8];
   $("stats").textContent =
-    "◷ " + bn(Math.ceil(seconds)) + "　সিল " + bn([0, 1, 1, 2][step]) + "/৩";
+    "◷ " + bn(Math.ceil(seconds)) + "　সিল " + bn(seals) + "/৩";
   $("task").textContent =
-    names[route[step]] +
+    names[currentDesk()] +
     "　" +
     (d < 1.95 ? "✓" : arrow + " " + bn(Math.ceil(d)) + " মি");
   $("hint").textContent =
@@ -573,6 +857,7 @@ function frame(t) {
       3,
     );
   } else if (state === "play") play(dt, t);
+  if (state === "challenge") updateNeedle(t);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }

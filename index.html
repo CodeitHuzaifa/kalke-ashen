@@ -256,6 +256,62 @@
         white-space: nowrap;
       }
     }
+
+    #panel {
+      max-height: 92dvh;
+      overflow: auto;
+    }
+    #panel p {
+      margin: 0.65em 0;
+    }
+    #panel .quote {
+      background: #fff2cc;
+      color: #362419;
+      padding: 0.85em;
+      border-radius: 4px 18px 18px;
+      font-weight: 600;
+    }
+    #panel .slip {
+      background: #fff4d6;
+      color: #302a21;
+      padding: 1em;
+      border-block: 3px dashed #b49b69;
+      margin: 0.65em 0;
+    }
+    #meter {
+      position: relative;
+      height: 30px;
+      background: #872e29;
+      border-radius: 8px;
+      margin: 18px 0;
+    }
+    #zone {
+      position: absolute;
+      height: 100%;
+      background: #58dc84;
+      width: 30%;
+    }
+    #needle {
+      position: absolute;
+      background: white;
+      box-shadow: 0 0 4px black;
+      top: -5px;
+      width: 5px;
+      height: 40px;
+    }
+    #hint {
+      max-width: 94vw;
+      white-space: normal;
+      width: max-content;
+    }
+    @media (max-width: 720px) {
+      #panel {
+        padding: 16px;
+      }
+      #panel button {
+        margin-top: 8px;
+      }
+    }
   </style>
   <canvas id="world"></canvas>
   <section id="menu">
@@ -268,7 +324,7 @@
       ><button id="mode">সময় · ৬০ সেকেন্ড</button>
     </nav>
     <button class="corner" id="settings">⚙ সেটিংস</button
-    ><button id="version">আপডেট　 •　 v0.2</button>
+    ><button id="version">আপডেট　 •　 v0.3</button>
   </section>
   <section id="hud" hidden>
     <div id="stats" class="chip"></div>
@@ -280,5 +336,5 @@
   </section>
   <dialog id="panel"></dialog>
   <script src="three.min.js"></script>
-  <script src="game.js?v=3065956"></script>
+  <script src="game.js?v=office03"></script>
 </html>
