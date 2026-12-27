@@ -1,25 +1,284 @@
 <!doctype html>
-<html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>কালকে আসেন</title>
-<style>
-*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;background:#102e29;height:100dvh}
-main{width:min(100vw,56.25dvh);aspect-ratio:9/16;position:relative;background:url(office.png) center/100% 100%;container-type:inline-size}
-button,output,footer{position:absolute;font:bold 5cqw system-ui;color:white;background:#06392e;border:solid .6cqw #ffce60;border-radius:3cqw;padding:1cqw;text-align:center}
-button{cursor:pointer;touch-action:manipulation}button:active{transform:scale(.95)}
-output{top:10%;height:8%;width:33%;display:grid;place-items:center;font-size:6cqw}
-#count{right:0}#msg{top:28%;left:24%;width:52%;height:13%;background:#fff1ce;color:#391e14;font-size:4.6cqw;line-height:1.25;border:solid .8cqw}
-.desk{top:42%;width:29%;height:12%;background:transparent;border:0;color:transparent}
-.desk:active{background:#ffdb5466}
-footer{bottom:0;width:100%;height:16%;display:grid;grid-template-columns:2fr 1fr;gap:2cqw;align-items:center;padding:3cqw}
-footer button{position:static;height:80%;font-size:4cqw}
-#play{background:#ffca49;color:#35190b;font-size:5cqw}
-dialog{max-width:min(90vw,400px);background:#fff3d6;border:4px solid #ca8831;border-radius:16px;font:18px system-ui;color:#15362d}dialog button{position:static;font-size:18px;padding:8px 20px}dialog::backdrop{background:#001b17bb}
-</style>
-<main aria-label="কালকে আসেন">
-<output id="time">00:30</output><output id="count">০ / ৩</output>
-<output id="msg">৩০ সেকেন্ডে ৩টি সিল নিন!</output>
-<button class="desk" style="left:3%">১</button><button class="desk" style="left:34%">২</button><button class="desk" style="right:3%">৩</button>
-<footer><button id="play">খেলা শুরু</button><button id="log">আপডেট</button></footer>
-</main>
-<dialog id="news"><strong>কালকে আসেন · v0.1</strong><p>২৭ ডিসেম্বর ২০২৬</p><p>প্রথম খেলা! বুদবুদে লেখা নম্বর দেখে টেবিলে চাপ দিন। প্রতি সিলের জন্য তিনবার সঠিক টেবিল বাছুন। ভুল হলে ৩ সেকেন্ড কমবে।</p><form method="dialog"><button>ফিরে যান</button></form></dialog>
-<script src="game.js"></script></html>
+<html lang="bn">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+  /><title>কালকে আসেন • আজবপুর</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      touch-action: none;
+      user-select: none;
+    }
+    body {
+      margin: 0;
+      background: #123b35;
+      color: #fff9df;
+      font:
+        bold clamp(16px, 1.35vw, 24px) "Nirmala UI",
+        sans-serif;
+      overflow: hidden;
+    }
+    canvas,
+    #menu,
+    #hud {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: 1px solid #ffffff55;
+      border-radius: 14px;
+      background: #103531ed;
+      padding: 0.58em 1em;
+      box-shadow: 0 4px #071f20;
+    }
+    button:hover {
+      border-color: #ffda62;
+      filter: brightness(1.16);
+    }
+    button:active {
+      transform: translateY(3px);
+    }
+    .gold {
+      background: #ffce36;
+      color: #251d12;
+      border: 2px solid #fff09b;
+      box-shadow:
+        0 5px #bc6614,
+        0 8px #18251c;
+      font-weight: 900;
+    }
+    #menu {
+      background:
+        linear-gradient(90deg, #062d2bf7, #062822cc 30%, transparent 74%),
+        linear-gradient(transparent 74%, #061e20be);
+      padding: 5vw 7vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    h1 {
+      font-size: min(8.6vw, 16vh);
+      line-height: 1.3;
+      color: #ffd346;
+      text-shadow:
+        0 0.055em #bb3220,
+        0.035em 0.09em #331e17;
+      margin: 0.08em 0 0.15em;
+      letter-spacing: -0.045em;
+    }
+    small {
+      color: #ffe7a9;
+    }
+    #tag {
+      border-left: 5px solid #ff5942;
+      padding-left: 12px;
+    }
+    #start {
+      margin: 1.5em 0 1em;
+      width: min(380px, 86vw);
+      font-size: 1.35em;
+    }
+    nav {
+      display: flex;
+      gap: 9px;
+    }
+    nav button {
+      font-size: 0.88em;
+    }
+    .corner {
+      position: fixed;
+      right: 3vw;
+      top: 3vh;
+    }
+    #version {
+      position: absolute;
+      bottom: 3vh;
+      left: 7vw;
+      font-size: 14px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    dialog {
+      background: #103732;
+      color: inherit;
+      border: 2px solid #f2c454;
+      border-radius: 22px;
+      width: min(425px, 94vw);
+      padding: 26px;
+      line-height: 1.6;
+      touch-action: pan-y;
+    }
+    dialog::backdrop {
+      background: #021613aa;
+    }
+    h2 {
+      color: #ffd346;
+      margin: 0;
+    }
+    dialog button,
+    select {
+      width: 100%;
+      margin-top: 12px;
+    }
+    dialog * {
+      touch-action: pan-y;
+    }
+    #hud {
+      pointer-events: none;
+    }
+    #hud > * {
+      pointer-events: auto;
+    }
+    .chip {
+      background: #082e2bea;
+      border: 1px solid #ffe9a788;
+      padding: 0.55em 0.85em;
+      border-radius: 15px;
+    }
+    #stats {
+      position: absolute;
+      left: 2vw;
+      top: 3vh;
+      color: #ffdb52;
+    }
+    #task,
+    #hint {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      white-space: nowrap;
+    }
+    #task {
+      top: 3vh;
+    }
+    #hint {
+      bottom: 5vh;
+      font-size: 0.84em;
+    }
+    #use {
+      position: absolute;
+      right: 5vw;
+      bottom: 10vh;
+      border-radius: 50%;
+      width: 5em;
+      height: 5em;
+      padding: 0;
+    }
+    #stick {
+      position: absolute;
+      bottom: 7vh;
+      left: 5vw;
+      background: #10252066;
+      border: 2px solid #fff9;
+      border-radius: 50%;
+      width: 120px;
+      height: 120px;
+      display: grid;
+      place-items: center;
+    }
+    #stick i {
+      background: #fffbe3bd;
+      border-radius: 50%;
+      width: 52px;
+      height: 52px;
+    }
+    #stick i {
+      pointer-events: none;
+    }
+    @media (max-width: 720px) {
+      #task {
+        top: 13vh;
+      }
+      #hint {
+        bottom: 32vh;
+      }
+      #version {
+        display: none;
+      }
+      nav button {
+        padding: 0.6em;
+      }
+    }
+    @media (orientation: portrait) {
+      #menu {
+        justify-content: flex-end;
+        padding-bottom: 7vh;
+        background: linear-gradient(transparent 24%, #062922ce 62%, #052824);
+      }
+      h1 {
+        font-size: 12vw;
+      }
+      #start {
+        margin-top: 1em;
+      }
+    }
+    @media (max-height: 500px) {
+      #version {
+        display: none;
+      }
+      #start {
+        margin: 0.7em 0;
+      }
+      #task {
+        top: 3vh;
+        font-size: 14px;
+      }
+      #hint {
+        bottom: 5vh;
+      }
+    }
+    @media (orientation: portrait) {
+      #version {
+        display: block;
+        top: 3vh;
+        bottom: auto;
+        left: 3vw;
+        font-size: 12px;
+      }
+      #menu .corner {
+        font-size: 13px;
+        right: 2vw;
+      }
+      #hint {
+        bottom: 24vh;
+      }
+      h1 {
+        white-space: nowrap;
+      }
+    }
+  </style>
+  <canvas id="world"></canvas>
+  <section id="menu">
+    <small id="tag">আজবপুর পৌরসভা　 /　 নাগরিক সেবা</small>
+    <h1>কালকে আসেন</h1>
+    <div>তিনটা সিল। একটাই ফাইল। স্যার কই?</div>
+    <button id="start" class="gold">অফিসে ঢুকুন　▶</button>
+    <nav>
+      <button id="help">কীভাবে খেলবেন</button
+      ><button id="mode">সময় · ৬০ সেকেন্ড</button>
+    </nav>
+    <button class="corner" id="settings">⚙ সেটিংস</button
+    ><button id="version">আপডেট　 •　 v0.2</button>
+  </section>
+  <section id="hud" hidden>
+    <div id="stats" class="chip"></div>
+    <div id="task" class="chip"></div>
+    <button class="corner" id="pause">Ⅱ</button>
+    <div id="hint" class="chip"></div>
+    <div id="stick"><i></i></div>
+    <button class="gold" id="use">কথা বলুন<br />E</button>
+  </section>
+  <dialog id="panel"></dialog>
+  <script src="three.min.js"></script>
+  <script src="game.js"></script>
+</html>
