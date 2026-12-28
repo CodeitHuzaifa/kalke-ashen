@@ -31,9 +31,9 @@ const box = (...a) => shape(scene, ...a),
   wood = 0x87452a,
   dark = 0x402820,
   cream = 0xffedba,
-  green = 0x135948,
+  green = 0x253c78,
   black = 0x221e26;
-function sign(p, x, y, z, w, h, text, bg = "#104b40", fg = "#fff0b8") {
+function sign(p, x, y, z, w, h, text, bg = "#203771", fg = "#fff0b8") {
   let el = document.createElement("canvas");
   el.width = 768;
   el.height = Math.round((768 * h) / w);
@@ -136,8 +136,8 @@ for (let a of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
   let side = Math.abs(a) === Math.PI / 2,
     d = side ? -9 : -7.5,
     w = side ? 15 : 18;
-  shape(g, 0, 3, d, w, 0.1 + 6, 0.16, 0xffe6b4);
-  shape(g, 0, 1.03, d + 0.1, w, 2.06, 0.11, 0x5da597);
+  shape(g, 0, 3, d, w, 0.1 + 6, 0.16, 0xffe8cc);
+  shape(g, 0, 1.03, d + 0.1, w, 2.06, 0.11, 0x7897cd);
   shape(g, 0, 2.1, d + 0.16, w, 0.11, 0.1, green);
   shape(g, 0, 0.14, d + 0.16, w, 0.28, 0.08, dark);
   for (let x of side ? [-5, 0, 5] : [-7, 7]) {
@@ -165,7 +165,7 @@ for (let x of [-4, 4])
     }
   }
 sign(scene, 0, 4.84, -7.25, 7.6, 1.02, "আজবপুর পৌরসভা");
-box(0, 3.49, -7.28, 2.6, 1.39, 0.08, green);
+box(0, 3.49, -7.28, 2.6, 1.39, 0.08, 0x006a4e);
 box(-0.12, 3.49, -7.2, 0.92, 0.92, 0.08, 0xee2436, round);
 const names = ["আবেদন", "যাচাই", "অনুমোদন", "ফটোকপি"],
   spots = [
@@ -482,34 +482,30 @@ function joinLine(q) {
   show("queue");
 
   const wait = q.people.length - 1;
-  const chance = limit === 30 ? 0.7 : 0.55;
-  function resolve(risk) {
-    const lucky = risk && rng() < chance;
-    const cost = risk ? (lucky ? 0 : 5) : wait;
-    if (risk) risks++;
+  function resolve(tea) {
+    const cost = tea ? 0 : wait;
+    if (tea) {
+      if (!pay(price.tea)) return resolve(false);
+      teas++;
+    }
     q.done = true;
     cleared++;
     if (currentDesk() === 2) chase();
     pera += Math.min(cost, Math.ceil(seconds));
     seconds -= cost;
     show("play");
-    cue("fx", lucky ? 3 : cost === 5 ? 1 : 0, lucky ? 1.24 : 1);
-    stamp(lucky ? "লাইন ফাঁকা!" : "−" + bn(cost) + " সেঃ", lucky);
-    const result = risk ? v[lucky ? 5 : 6] : "লাইন আগাইল। এবার আপনার পালা!";
-    if (seconds <= 0) return end(false, result);
-    if (story?.kind === "chase") return;
-    say(result + (cost ? " (−" + bn(cost) + " সেঃ)" : ""));
+    if (seconds <= 0) return end(false);
+    if (currentDesk() === 2) return;
+    stamp(tea ? "চা পাস!" : "−" + bn(cost) + " সেঃ", tea);
   }
   popup(v[0], "", [
-    ["১ • অপেক্ষা  −" + bn(wait) + " সেঃ", () => resolve(false)],
-    [
-      "২ • ঝুঁকি " + bn(Math.round(chance * 100)) + "% ফ্রি / −৫",
-      () => resolve(true),
-    ],
+    ["অপেক্ষা " + bn(wait) + " সেঃ", () => resolve(false)],
+    ["চা খাওয়ান ৳৭", () => resolve(true)],
   ]);
+  panel.querySelectorAll("button")[1].disabled = wallet < price.tea;
   speak("line", visitors.indexOf(v));
 }
-const hero = person(0, 3, 0xffb310, true);
+const hero = person(0, 3, 0xff552a, true);
 const marker = group(scene, 0, 0, 0);
 shape(
   marker,
@@ -623,6 +619,7 @@ async function cue(name, index, rate = 1) {
 }
 function speak(name, i) {
   cue(name, i);
+  if (sound && audio) return;
   const strip = document.createElement("div");
   strip.className = "speech";
   strip.textContent = captions[name === "office" ? 0 : 1][i];
@@ -703,7 +700,7 @@ $("settings").onclick = options;
 $("help").onclick = () =>
   popup(
     "কীভাবে খেলবেন",
-    "<p>হলুদ তীর দেখে কাউন্টারের কাছে যান। E বা কথা বলুন চাপুন। আগে লাইনের শেষে দাঁড়ান। জবাব বেছে নিন, তারপর কাউন্টারে যান। তিনটি সিল নিলেই জয়! ঝামেলায় পড়লে ঘুরে আসুন অথবা সবুজ ঘরে কাঁটা থামান। কথার সময় ঘড়ি থামে। উড়ন্ত হলুদ টোকেন ধরলে ৩ সেকেন্ড বোনাস!</p><p>WASD / ↑ ↓ ← → অথবা জয়স্টিক দিয়ে হাঁটুন। স্ক্রিন টেনে চারপাশ দেখুন। Shift ধরে দৌড়ান। C দিয়ে ক্যামেরা বদলান। Esc দিয়ে থামুন।</p>",
+    "<p>তীর ধরে যান। ৩টি সিল নিন।</p><p>সবুজ নোট +৳২৫ • কপি ৳২<br>চা ৳৭ → +৩ সেকেন্ড<br>ঘুষ ৳১৫০ → সরাসরি সিল<br>পকেটমার +৳৩০ → −২ সেকেন্ড</p><small>WASD • হাঁটা　 E • কাজ<br>P • পকেট　 B • ঘুষ　 T • চা</small>",
     [["বুঝেছি", noop]],
   );
 $("mode").onclick = () => {
@@ -711,11 +708,9 @@ $("mode").onclick = () => {
   $("mode").textContent = "সময় · " + bn(limit) + " সেকেন্ড";
 };
 $("version").onclick = () =>
-  popup(
-    "আপডেট",
-    "<p>v0.71 • রিলস রাফির ক্যামেরা ফাঁকি দিন!</p><p>v0.7 • আজকের প্যারা</p>ছাতার রেস, ফাইল ধরুন, ঘণ্টা বাজান, স্যারকে ধরুন। তিন রকম রসিদ!<p>v0.6 • অফিসের আওয়াজ</p>বাংলা কণ্ঠ, নতুন সাউন্ড, ওয়াইড ক্যামেরা। ১ বা ২ দিয়ে জবাব দিন।<p>v0.5 • পাল্টা জবাব</p>পরপর দুইবার সবুজে থামান। দ্বিতীয়বার গতি বাড়বে, লক্ষ্য ছোট হবে।<p>v0.4 • লাইনের প্যারা</p>তিন লাইনে বারো চরিত্র। কার কথায় কয় সেকেন্ড গেল, দেখুন রসিদে।<p>v0.3 • আজকে আবার কী ঝামেলা?</p>নতুন ফাইল, মামার চা, পাল্টা জবাব আর ভোগান্তির রসিদ।<p>২৭ ডিসেম্বর ২০২৬ • v0.2</p>থ্রিডি অফিস, হাঁটা ও দৌড়, টাচ কন্ট্রোল, ফটোকপি আর দুই রকম সময়সীমা।<p>v0.1 • প্রথম কাউন্টার গেম</p>",
-    [["ঠিক আছে", noop]],
-  );
+  popup("আপডেট", "<p>৳১০০ দিয়ে শুরু। উড়ন্ত টাকা ধরুন, চা খান, সিল নিন।</p>", [
+    ["ঠিক আছে", noop],
+  ]);
 function show(s) {
   resetInput();
   state = s;
@@ -730,7 +725,7 @@ function home() {
   stopVoice();
   show("menu");
   queues = [];
-  token.visible = false;
+  notes.forEach((n) => (n.g.visible = false));
   crowd.forEach(({ g }) => (g.visible = false));
   pos.set(0, 0, 3);
   hero.rotation.y = -0.34;
@@ -746,8 +741,7 @@ function start() {
   fillQueues();
   cast();
   highlights = [];
-  flight = Math.PI / 3.2;
-  token.visible = true;
+  freshWallet();
   pos.set(0, 0, 2.65);
   hero.rotation.y = Math.PI;
   beep(420);
@@ -974,9 +968,7 @@ function challenge(event) {
   hitCount = 0;
   popup(
     "পাল্টা জবাব",
-    '<p class="quote">“' +
-      event[5] +
-      '”</p><strong id="hits"></strong><div id="meter"><i id="zone"></i><i id="needle"></i></div><small>একবার মিস করলেই বাড়তি চক্কর!</small>',
+    '<strong id="hits"></strong><div id="meter"><i id="zone"></i><i id="needle"></i></div>',
     [
       [
         "এখনই বলুন!",
@@ -1032,6 +1024,7 @@ function use() {
     say("হলুদ বৃত্তের কাছে যান");
     return;
   }
+  if (currentDesk() === 3 && !pay(price.copy)) return;
   if (story) return storyUse();
   const q = activeLine();
   if (q) return joinLine(q);
@@ -1043,7 +1036,7 @@ function use() {
     stamp("কপি রেডি!", true);
   }
   if (desk === 4) cue("fx", 1, 1.6);
-  if (desk === 4) teas++;
+
   if (detour !== null) {
     detour = null;
     returning = true;
@@ -1071,8 +1064,8 @@ function use() {
     );
   show("talk");
   popup(event[1], "", [
-    ["১ • " + event[4], () => sendAway(event, false)],
-    ["২ • পাল্টা জবাব ⚡", () => challenge(event)],
+    [event[3] === 3 ? "কপি ৳২" : "মামার দোকান", () => sendAway(event, false)],
+    ["পাল্টা জবাব ⚡", () => challenge(event)],
   ]);
   speak("office", incidents.indexOf(event));
 }
@@ -1103,8 +1096,11 @@ onkeydown = (e) => {
     return;
   }
   if (e.repeat || panel.open || state !== "play") return;
+  if (e.code === "KeyP") return pocket();
+  if (e.code === "KeyB") return bribe();
+  if (e.code === "KeyT") return drink();
   keys.add(e.code);
-  if (e.code === "Escape" || e.code === "KeyP") pause();
+  if (e.code === "Escape") pause();
   if (e.code === "KeyE" || e.code === "Space") {
     e.preventDefault();
     use();
@@ -1165,29 +1161,180 @@ function move(axis, v) {
 function pressed(a, b) {
   return +(keys.has(a) || keys.has(b));
 }
-// A loose token drifts across the open aisle once per file.
-const token = group(scene, 0, 0, 0);
-shape(token, 0, 0, 0, 0.9, 0.56, 0.06, 0xffbd00);
-sign(token, 0, 0, 0.04, 0.88, 0.54, "+৩", "#ffcd35", "#362412");
-token.visible = false;
-let flight = -1;
-function fly(dt) {
-  if (flight < 0) return;
-  flight += dt;
-  token.position.set(
-    4.2 * Math.sin(flight * 1.6),
-    1.15 + 0.2 * Math.sin(flight * 5),
-    1.53 + 0.2 * Math.sin(flight * 3),
-  );
-  token.rotation.z = Math.sin(flight * 6) * 0.24;
-  token.rotation.y = yaw;
-  if (Math.hypot(pos.x - token.position.x, pos.z - token.position.z) < 0.85) {
-    seconds += 3;
-    stamp("+৩ সেকেন্ড!", true);
-    cue("fx", 1, 1.85);
-    flight = -1;
-    token.visible = false;
+const price = { copy: 2, tea: 7, bribe: 150 };
+let wallet, extraTime, picked, boughtTea, bribes, moneyClock;
+const taka = (n) => "৳" + bn(n);
+const notes = [
+  [-2.7, 1.95],
+  [2.7, 2.1],
+  [2.25, -2.3],
+  [-2.65, -1.96],
+  [0, 5],
+].map(([x, z], i) => {
+  const g = group(scene, x, 1, z);
+  shape(g, 0, 0, 0, 1.03, 0.55, 0.054, 0x154138);
+  sign(g, 0, 0, 0.035, 0.98, 0.5, "৳২৫", "#a2ff95", "#114a32");
+  g.visible = false;
+  return { g, x, z, at: i * 2.5 };
+});
+function freshWallet() {
+  wallet = 100;
+  extraTime = picked = bribes = moneyClock = 0;
+  boughtTea = false;
+  notes.forEach((n, i) => {
+    n.at = i * 2.5;
+    n.g.visible = false;
+  });
+  updateBalance();
+}
+function updateBalance() {
+  $("wallet").textContent = taka(wallet);
+  $("wallet").classList.toggle("rich", wallet >= price.bribe);
+}
+function pay(n) {
+  if (wallet < n) {
+    stamp("আর " + taka(n - wallet) + " লাগবে", false);
+    return false;
   }
+  wallet -= n;
+  updateBalance();
+  return true;
+}
+function fly(dt) {
+  moneyClock += dt;
+  notes.forEach((n, i) => {
+    const a = moneyClock - n.at;
+    n.g.visible = a >= 0;
+    if (a < 0) return;
+    n.g.position.set(
+      n.x + Math.sin(a * 1.6 + i) * 0.82,
+      0.87 + 0.19 * Math.sin(a * 3) + Math.max(0, 2 - a * 3),
+      n.z + 0.27 * Math.cos(a * 2),
+    );
+    n.g.rotation.set(-0.18, yaw, 0.22 * Math.cos(a * 3));
+    if (
+      a > 0.34 &&
+      Math.hypot(pos.x - n.g.position.x, pos.z - n.g.position.z) < 0.87
+    ) {
+      wallet += 25;
+      updateBalance();
+      stamp("+৳২৫", true);
+      beep(990);
+      n.at = moneyClock + 8 + i;
+      n.g.visible = false;
+    }
+  });
+}
+function nearbyQueue() {
+  return queues.find(
+    (q) =>
+      !q.done && q.people.some(({ g }) => g.position.distanceTo(pos) < 1.75),
+  );
+}
+function nearTea() {
+  return Math.hypot(pos.x - 5.9, pos.z - 4.5) < 1.95;
+}
+function canBribe() {
+  return (
+    !story && !returning && currentDesk() < 3 && target().distanceTo(pos) < 1.95
+  );
+}
+function pocket() {
+  const q = nearbyQueue();
+  if (state !== "play" || !q || q.robbed) return;
+  q.robbed = true;
+  wallet += 30;
+  picked++;
+  seconds -= 2;
+  pera += 2;
+  updateBalance();
+  stamp("+৳৩০ • −২ সেঃ", false);
+  cue("fx", 3);
+  highlights.push("লাইনে ফাইল আছে, মানিব্যাগ নাই!");
+}
+function drink() {
+  if (
+    state !== "play" ||
+    seconds <= 0 ||
+    !nearTea() ||
+    boughtTea ||
+    !pay(price.tea)
+  )
+    return;
+  boughtTea = true;
+  teas++;
+  seconds += 3;
+  extraTime += 3;
+  stamp("চা • +৩ সেঃ", true);
+  beep(740);
+}
+function bribe() {
+  if (state !== "play" || seconds <= 0 || !canBribe() || !pay(price.bribe))
+    return;
+  const q = activeLine();
+  if (q) {
+    q.done = true;
+    cleared++;
+  }
+  visits++;
+  bribes++;
+  highlights.unshift("ফাইল হাঁটে নাই, টাকা হাঁটছে!");
+  advance("সিল পাস");
+}
+$("steal").onclick = pocket;
+$("tea").onclick = drink;
+$("bribe").onclick = bribe;
+function hud(d, arrow) {
+  const q = activeLine(),
+    desk = currentDesk(),
+    close = d < 1.95;
+  const cashNeeded = desk === 3 && wallet < price.copy;
+  const line = nearbyQueue();
+  $("steal").hidden = !line || line.robbed;
+  $("tea").hidden = !nearTea() || boughtTea;
+  $("bribe").hidden = !canBribe();
+  $("bribe").disabled = wallet < price.bribe;
+  $("stats").textContent =
+    "◷ " + bn(Math.max(0, Math.ceil(seconds))) + "　সিল " + bn(seals) + "/৩";
+  let goal = q
+    ? names[desk] + " • লাইনে দাঁড়ান"
+    : desk === 3
+      ? "ফটোকপি • ৳২"
+      : desk === 4
+        ? "চায়ের দোকানে যান"
+        : names[desk] + " • সিল নিন";
+  let action = q
+    ? "লাইন"
+    : desk === 3
+      ? "কপি ৳২"
+      : desk === 4
+        ? "কথা বলুন"
+        : "সিল নিন";
+  if (story?.kind === "back") {
+    goal = fold
+      ? "ফাইলে ফিরুন"
+      : story.t >= 9
+        ? "কাউন্টারে ফিরুন"
+        : "ছাতার আগে ফিরুন • " + bn(Math.ceil(9 - story.t));
+    action = "ফিরেছি";
+  }
+  if (story?.kind === "chase")
+    goal =
+      story.t < 3
+        ? "স্যারকে ধরুন • " + bn(Math.ceil(3 - story.t))
+        : "স্যার যাচ্ছেন…";
+  if (story?.kind === "tea") goal = "চায়ের দোকানে স্যার";
+  if (cashNeeded) goal = "কপির জন্য সবুজ নোট ধরুন";
+  $("task").textContent =
+    goal +
+    (cashNeeded
+      ? ""
+      : close
+        ? " ✓"
+        : "  " + arrow + " " + bn(Math.ceil(d)) + " মি");
+  $("hint").hidden = true;
+  $("use").disabled = !close || cashNeeded;
+  $("use").textContent = close ? action : "কাছে যান";
 }
 function play(dt, t) {
   fly(dt);
@@ -1223,32 +1370,7 @@ function play(dt, t) {
   marker.rotation.y = t * 0.003;
   let angle = Math.atan2(delta.x, -delta.z) + yaw;
   let arrow = "↑↗→↘↓↙←↖"[((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8];
-  $("stats").textContent =
-    "◷ " + bn(Math.ceil(seconds)) + "　সিল " + bn(seals) + "/৩";
-  $("task").textContent =
-    (story?.kind === "chase"
-      ? story.t < 3
-        ? "স্যারকে ধরুন " + bn(Math.ceil(3 - story.t))
-        : "চায়ে যাচ্ছেন…"
-      : story?.kind === "back"
-        ? "ছাতার আগে ফিরুন"
-        : names[currentDesk()]) +
-    (activeLine() ? " • লাইন " + bn(activeLine().people.length) + " জন" : "") +
-    "　" +
-    (d < 1.95 ? "✓" : arrow + " " + bn(Math.ceil(d)) + " মি");
-  $("hint").textContent =
-    t < until
-      ? notice
-      : d < 1.95
-        ? activeLine()
-          ? "E • লাইনে দাঁড়ান"
-          : "E • কথা বলুন"
-        : matchMedia("(pointer:coarse)").matches
-          ? "টেনে ক্যামেরা ঘোরান"
-          : "WASD • হাঁটুন　 Shift • দৌড়　 C • ক্যামেরা";
-  const label = activeLine() ? "লাইনে<br>দাঁড়ান" : "কথা বলুন<br>E";
-  if ($("use").innerHTML !== label) $("use").innerHTML = label;
-  $("use").style.opacity = d < 1.95 ? 1 : 0.72;
+  hud(d, arrow);
   let dist = Math.min(
     zoom,
     (8.45 - Math.sign(s) * pos.x) / (Math.abs(s) || 0.001),
@@ -1385,16 +1507,12 @@ function bell(q) {
   show("bell");
   const delay = 2.5 + rng() * 1.6;
   mini = { delay, t: 0, q };
-  popup(
-    "এক মিনিট ভাই",
-    '<div id="files">📁</div>একাধিক ফাইল দেখলেই ঘণ্টা বাজান!',
+  popup("এক মিনিট ভাই", '<div id="files">📁</div>৩ ফাইলে চাপুন!', [
     [
-      [
-        "🔔 ঘণ্টা • Space",
-        () => finishBell(mini.t >= delay && mini.t <= delay + 1.05),
-      ],
+      "🔔 ঘণ্টা • Space",
+      () => finishBell(mini.t >= delay && mini.t <= delay + 1.05),
     ],
-  );
+  ]);
   cue("news", 4);
 }
 function finishBell(ok) {
@@ -1420,7 +1538,7 @@ function papers() {
   show("paper");
   const red = Math.floor(rng() * 3);
   mini = { t: 0, red };
-  popup("ফ্যান ফুল স্পিড!", '<div id="wind"></div>লাল সিলের কাগজ ধরুন • ১ ২ ৩', []);
+  popup("ফ্যান ফুল স্পিড!", '<div id="wind"></div>লাল সিল ধরুন', []);
   const wind = $("wind");
   for (let i = 0; i < 3; i++) {
     let b = document.createElement("button");
@@ -1449,7 +1567,7 @@ function finishPaper(ok) {
 }
 function reserve(q) {
   show("reserve");
-  popup("চৌধুরী সাহেব!", "ফটোকপি কই? লাইনে জায়গা রাখবেন?", [
+  popup("চৌধুরী সাহেব!", "কপি ৳২ • জায়গা রাখবেন?", [
     ["📂 ফাইল রাখি • −২ সেঃ", () => go(true)],
     ["☂ ছাতার সাথে রেস!", () => go(false)],
   ]);
@@ -1524,7 +1642,6 @@ function storyUse() {
     return;
   }
   if (story.kind === "tea") {
-    teas++;
     headline = "চায়ের দোকানে ফাইল পাস!";
   } else headline = "চায়ের আগেই স্যারকে ধরে ফেললেন!";
   highlights.push(headline);
@@ -1550,8 +1667,8 @@ function film(q) {
   q.people.at(-1).g.rotation.y = 0;
   mini = { q, t: 0, lane: 1, side: rng() < 0.5 ? 0 : 2 };
   popup(
-    "রিলস রাফি • 🔴 REC",
-    '<b>নাটক কম করো প্রিয়!</b><p>লাল ফ্রেম সরলে উল্টো পাশ বাছুন!</p><div id="reel"><i></i><i></i><i></i></div><progress id="flash" max="3.6"></progress>',
+    "🔴 রিলস রাফি",
+    '<b>নাটক কম করো প্রিয়!</b><p>লালের উল্টো পাশে যান</p><div id="reel"><i></i><i></i><i></i></div><progress id="flash" max="3.6"></progress>',
     [],
   );
   const reel = $("reel");
@@ -1627,9 +1744,7 @@ function receipt(win) {
   try {
     sessionStorage.setItem("nextEdition", format);
   } catch {}
-  const elapsed = Math.ceil(
-    limit + (flight < 0 ? 3 : 0) - Math.max(0, seconds),
-  );
+  const elapsed = Math.ceil(limit + extraTime - Math.max(0, seconds));
   const result = win ? "ফাইল পাস" : "কালকে আসেন";
   const fact =
     highlights[ed % Math.max(1, highlights.length)] ||
@@ -1717,7 +1832,7 @@ function receipt(win) {
     line(punch, 402, 35);
     line(result, 484, 51, accent);
   }
-  line(fileTitle, 568, 39);
+  line(fileTitle + " • বাকি " + taka(wallet), 568, 39);
   line(
     "সিল " +
       bn(seals) +
@@ -1735,8 +1850,10 @@ function receipt(win) {
       bn(copies) +
       "   /   চা " +
       bn(teas) +
-      "   /   পাল্টা জবাব " +
-      bn(wins),
+      "   /   ঘুষ " +
+      bn(bribes) +
+      "   /   পকেট " +
+      bn(picked),
     702,
     32,
   );
@@ -1750,7 +1867,7 @@ function receipt(win) {
   );
   const url = new URL(location.href);
   url.search = new URLSearchParams({
-    v: "memes071",
+    v: "wallet08",
     round: seed,
     time: limit,
     daily: dayMode ? 1 : 0,
@@ -1814,8 +1931,6 @@ function frame(t) {
     );
   } else if (state === "play") play(dt, t);
   if (state === "play") animateLines(dt, t);
-  if (state === "queue" || state === "talk") token.visible = false;
-  else if (state === "play") token.visible = flight >= 0;
   if (state === "challenge") {
     updateNeedle(t);
     requestAnimationFrame(frame);
@@ -1825,4 +1940,3 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-

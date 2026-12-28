@@ -1,319 +1,242 @@
 <!doctype html>
 <html lang="bn">
-  <meta charset="utf-8" /><meta
+  <meta charset="utf-8" />
+  <meta
     name="viewport"
-    content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
-  /><title>কালকে আসেন • আজবপুর</title>
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <title>কালকে আসেন • আজবপুর</title>
   <style>
+    :root {
+      --navy: #172951;
+      --red: #ce3927;
+      --paper: #fff6da;
+      --blue: #294bb2;
+    }
     * {
       box-sizing: border-box;
       touch-action: none;
       user-select: none;
     }
+    [hidden] {
+      display: none !important;
+    }
     body {
       margin: 0;
-      background: #123b35;
-      color: #fff9df;
-      font:
-        bold clamp(16px, 1.35vw, 24px) "Nirmala UI",
-        sans-serif;
       overflow: hidden;
+      color: var(--navy);
+      background: var(--paper);
+      font:
+        bold clamp(16px, 1.27vw, 23px) "Nirmala UI",
+        sans-serif;
     }
-    canvas,
+    #world,
     #menu,
     #hud {
       position: fixed;
       inset: 0;
-      width: 100%;
       height: 100%;
+      width: 100%;
     }
     button,
-    select {
-      font: inherit;
-      color: inherit;
+    select,
+    #card a {
       cursor: pointer;
-      border: 1px solid #ffffff55;
-      border-radius: 14px;
-      background: #103531ed;
-      padding: 0.58em 1em;
-      box-shadow: 0 4px #071f20;
+      font: inherit;
+      color: var(--navy);
+      background: #fff9e7;
+      border: 2px solid var(--navy);
+      border-radius: 8px;
+      box-shadow: 0 3px var(--navy);
+      padding: 0.56em 0.92em;
+      text-decoration: none;
     }
-    button:hover {
-      border-color: #ffda62;
-      filter: brightness(1.16);
+    button:hover:enabled,
+    #card a:hover {
+      filter: brightness(0.93);
     }
-    button:active {
+    button:active:enabled {
+      box-shadow: none;
       transform: translateY(3px);
     }
+    button:disabled {
+      cursor: default;
+      opacity: 0.66;
+    }
     .gold {
-      background: #ffce36;
-      color: #251d12;
-      border: 2px solid #fff09b;
-      box-shadow:
-        0 5px #bc6614,
-        0 8px #18251c;
-      font-weight: 900;
+      color: white;
+      background: var(--blue);
     }
     #menu {
-      background:
-        linear-gradient(90deg, #062d2bf7, #062822cc 30%, transparent 74%),
-        linear-gradient(transparent 74%, #061e20be);
-      padding: 5vw 7vw;
       display: flex;
       flex-direction: column;
-      justify-content: center;
       align-items: flex-start;
+      justify-content: center;
+      padding-left: 6vw;
+      isolation: isolate;
     }
-    h1 {
-      font-size: min(8.6vw, 16vh);
-      line-height: 1.3;
-      color: #ffd346;
-      text-shadow:
-        0 0.055em #bb3220,
-        0.035em 0.09em #331e17;
-      margin: 0.08em 0 0.15em;
-      letter-spacing: -0.045em;
-    }
-    small {
-      color: #ffe7a9;
+    #menu:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          transparent 0 31px,
+          #345c9b20 31px 32px
+        ),
+        linear-gradient(
+          90deg,
+          transparent 3.3vw,
+          #ff746e70 3.3vw calc(3.3vw + 2px),
+          transparent 0
+        ),
+        #fff5d9;
+      clip-path: polygon(0 0, 56% 0, 52% 32%, 54% 33%, 49% 100%, 0 100%);
     }
     #tag {
-      border-left: 5px solid #ff5942;
-      padding-left: 12px;
+      border-bottom: 2px solid;
+      padding-bottom: 4px;
+      color: var(--blue);
+    }
+    h1 {
+      font-size: min(6.25vw, 14vh);
+      line-height: 1.22;
+      letter-spacing: -0.05em;
+      margin: 0.22em 0;
+      white-space: nowrap;
+      transform: rotate(-3deg);
+    }
+    h1 span {
+      display: inline-block;
+      color: var(--red);
+      border: 0.054em double;
+      padding: 0 0.13em;
+      border-radius: 0.05em;
+      transform: rotate(5deg);
+      box-shadow:
+        inset 0 0 0 0.035em var(--paper),
+        inset 0 0 0 0.053em var(--red);
+    }
+    #menu strong {
+      font-size: 1.2em;
     }
     #start {
-      margin: 1.5em 0 1em;
-      width: min(380px, 86vw);
-      font-size: 1.35em;
-    }
-    nav {
       display: flex;
-      gap: 9px;
+      justify-content: space-between;
+      width: min(38vw, 365px);
+      font-size: 1.3em;
+      margin: 1em 0 0.8em;
     }
-    nav button {
-      font-size: 0.88em;
+    nav,
+    aside {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.91em;
     }
-    .corner {
-      position: fixed;
-      right: 3vw;
-      top: 3vh;
+    nav button,
+    #version {
+      border: 0;
+      background: none;
+      box-shadow: none;
+      text-decoration: underline;
+      text-underline-offset: 5px;
+      padding: 0.35em;
     }
     #version {
+      position: fixed;
+      left: 6vw;
+      bottom: 2vh;
+      font-size: 13px;
+    }
+    .corner {
       position: absolute;
-      bottom: 3vh;
-      left: 7vw;
-      font-size: 14px;
-    }
-    [hidden] {
-      display: none !important;
-    }
-    dialog {
-      background: #103732;
-      color: inherit;
-      border: 2px solid #f2c454;
-      border-radius: 22px;
-      width: min(425px, 94vw);
-      padding: 26px;
-      line-height: 1.6;
-      touch-action: pan-y;
-    }
-    dialog::backdrop {
-      background: #021613aa;
-    }
-    h2 {
-      color: #ffd346;
-      margin: 0;
-    }
-    dialog button,
-    select {
-      width: 100%;
-      margin-top: 12px;
-    }
-    dialog * {
-      touch-action: pan-y;
+      top: 16px;
+      right: 16px;
     }
     #hud {
       pointer-events: none;
     }
-    #hud > * {
+    #hud button,
+    #stick {
       pointer-events: auto;
     }
-    .chip {
-      background: #082e2bea;
-      border: 1px solid #ffe9a788;
-      padding: 0.55em 0.85em;
-      border-radius: 15px;
+    .chip,
+    #pause {
+      position: absolute;
+      top: 14px;
+      border: 2px solid var(--navy);
+      border-radius: 10px;
+      box-shadow: 0 2px var(--navy);
+      background: var(--paper);
+      padding: 0.46em 0.77em;
     }
     #stats {
-      position: absolute;
-      left: 2vw;
-      top: 3vh;
-      color: #ffdb52;
+      left: 14px;
     }
-    #task,
-    #hint {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      text-align: center;
-      white-space: nowrap;
+    #wallet {
+      right: 80px;
+      color: #10582e;
+      background: #c4f6b4;
+    }
+    #wallet:before {
+      content: "👛 ";
+    }
+    #wallet.rich {
+      outline: 3px solid #ffe658;
     }
     #task {
-      top: 3vh;
-    }
-    #hint {
-      bottom: 5vh;
-      font-size: 0.84em;
-    }
-    #use {
-      position: absolute;
-      right: 5vw;
-      bottom: 10vh;
-      border-radius: 50%;
-      width: 5em;
-      height: 5em;
-      padding: 0;
+      color: white;
+      background: var(--blue);
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
     }
     #stick {
       position: absolute;
-      bottom: 7vh;
-      left: 5vw;
-      background: #10252066;
-      border: 2px solid #fff9;
+      bottom: 6vh;
+      left: 4vw;
+      width: clamp(88px, 21vmin, 128px);
+      aspect-ratio: 1;
       border-radius: 50%;
-      width: 120px;
-      height: 120px;
+      background: #192e5488;
       display: grid;
       place-items: center;
-    }
-    #stick i {
-      background: #fffbe3bd;
-      border-radius: 50%;
-      width: 52px;
-      height: 52px;
+      border: 2px solid #fffa;
     }
     #stick i {
       pointer-events: none;
+      width: 41%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--paper);
+      box-shadow: 0 3px var(--navy);
     }
-    @media (max-width: 720px) {
-      #task {
-        top: 13vh;
-      }
-      #hint {
-        bottom: 32vh;
-      }
-      #version {
-        display: none;
-      }
-      nav button {
-        padding: 0.6em;
-      }
-    }
-    @media (orientation: portrait) {
-      #menu {
-        justify-content: flex-end;
-        padding-bottom: 7vh;
-        background: linear-gradient(transparent 24%, #062922ce 62%, #052824);
-      }
-      h1 {
-        font-size: 12vw;
-      }
-      #start {
-        margin-top: 1em;
-      }
-    }
-    @media (max-height: 500px) {
-      #version {
-        display: none;
-      }
-      #start {
-        margin: 0.7em 0;
-      }
-      #task {
-        top: 3vh;
-        font-size: 14px;
-      }
-      #hint {
-        bottom: 5vh;
-      }
-    }
-    @media (orientation: portrait) {
-      #version {
-        display: block;
-        top: 3vh;
-        bottom: auto;
-        left: 3vw;
-        font-size: 12px;
-      }
-      #menu .corner {
-        font-size: 13px;
-        right: 2vw;
-      }
-      #hint {
-        bottom: 24vh;
-      }
-      h1 {
-        white-space: nowrap;
-      }
-    }
-
-    #panel {
-      max-height: 92dvh;
-      overflow: auto;
-    }
-    #panel p {
-      margin: 0.65em 0;
-    }
-    #panel .quote {
-      background: #fff2cc;
-      color: #362419;
-      padding: 0.85em;
-      border-radius: 4px 18px 18px;
-      font-weight: 600;
-    }
-    #panel .slip {
-      background: #fff4d6;
-      color: #302a21;
-      padding: 1em;
-      border-block: 3px dashed #b49b69;
-      margin: 0.65em 0;
-    }
-    #meter {
-      position: relative;
-      height: 30px;
-      background: #872e29;
-      border-radius: 8px;
-      margin: 18px 0;
-    }
-    #zone {
+    #actions {
       position: absolute;
-      height: 100%;
-      background: #58dc84;
-      width: 14%;
+      bottom: 6vh;
+      right: 4vw;
+      display: grid;
+      justify-items: end;
+      gap: 9px;
     }
-    #needle {
-      position: absolute;
-      background: white;
-      box-shadow: 0 0 4px black;
-      transform: translateX(-50%);
-      top: -5px;
-      width: 5px;
-      height: 40px;
+    #use {
+      min-width: 7em;
+      padding: 0.88em;
+      font-size: 1.06em;
     }
-    #hint {
-      max-width: 94vw;
-      white-space: normal;
-      width: max-content;
+    #actions button:not(#use) {
+      font-size: 0.9em;
     }
-    @media (max-width: 720px) {
-      #panel {
-        padding: 16px;
-      }
-      #panel button {
-        margin-top: 8px;
-      }
+    #bribe {
+      background: #ffcbc2;
     }
-
+    #bribe:disabled {
+      opacity: 1;
+      color: #785752;
+    }
     #reaction {
       position: fixed;
       top: 32%;
@@ -321,50 +244,82 @@
       pointer-events: none;
       opacity: 0;
       white-space: nowrap;
-      font-size: clamp(28px, 5vw, 60px);
+      font-size: clamp(23px, 4vw, 53px);
       text-shadow:
-        2px 3px 0 #341920,
-        -2px -2px 0 #341920;
+        2px 3px 0 var(--navy),
+        -2px -2px 0 var(--navy);
       transform: translateX(-50%) rotate(-6deg);
+    }
+    dialog {
+      color: var(--navy);
+      background: var(--paper);
+      border: 3px solid;
+      border-radius: 14px;
+      box-shadow: 6px 6px var(--navy);
+      width: min(410px, 92vw);
+      padding: 20px;
+      text-align: center;
+      line-height: 1.5;
+      max-height: 91dvh;
+      overflow: auto;
+    }
+    dialog,
+    dialog * {
+      touch-action: pan-y;
+    }
+    dialog::backdrop {
+      background: #111d3a85;
     }
     dialog.fast {
       margin: auto auto 5vh;
-      width: min(560px, 95vw);
-      text-align: center;
+      width: min(465px, 94vw);
       padding: 14px;
-      background: #092e2bf5;
     }
     dialog.fast::backdrop {
-      background: linear-gradient(transparent 28%, #06171570);
+      background: linear-gradient(transparent 40%, #16264a80);
     }
-    .fast h2 {
-      font-size: 1.18em;
+    h2 {
+      font-size: 1.28em;
+      margin: 0 0 0.25em;
+      color: var(--red);
     }
-    .fast button {
-      width: 48%;
-      vertical-align: middle;
+    dialog button,
+    select {
+      width: 100%;
+      margin-top: 11px;
+    }
+    .fast button,
+    #panel:has(#card) > button {
+      width: 47%;
       margin: 9px 1% 3px;
-      font-size: 0.95em;
-      min-height: 54px;
-      padding: 0.55em;
+      vertical-align: middle;
+      min-height: 50px;
+      font-size: 0.94em;
+      padding: 0.4em;
     }
-    .speech {
-      font-weight: 500;
-      font-size: 1.06em;
+    #meter {
+      position: relative;
+      height: 32px;
+      background: #b52f40;
+      border-radius: 6px;
+      margin: 18px 0;
     }
-    @media (max-width: 480px) {
-      .fast button {
-        font-size: 14px;
-      }
+    #zone,
+    #needle {
+      position: absolute;
+      height: 100%;
+      background: #65ef91;
     }
-
-    aside {
-      margin-bottom: 14px;
-      font-size: 0.85em;
+    #needle {
+      transform: translateX(-50%);
+      top: -4px;
+      width: 5px;
+      height: 40px;
+      background: white;
+      box-shadow: 0 0 4px #000;
     }
     #files {
-      text-align: center;
-      font-size: 2.6em;
+      font-size: 2.5em;
     }
     #wind {
       height: 180px;
@@ -378,13 +333,8 @@
       height: 70px;
       margin: -35px -28px;
       padding: 0;
-      background: #fff3ca;
-      border-radius: 4px;
-      border: 2px solid #dba362;
-      box-shadow: 0 5px #8a6237;
     }
     #card canvas {
-      position: static;
       display: block;
       width: auto;
       height: auto;
@@ -392,46 +342,18 @@
       max-height: 46dvh;
       margin: 6px auto;
     }
-    #card {
-      text-align: center;
-    }
-    #card a {
-      color: #ffdf7a;
-    }
     #card button {
       width: auto;
-      margin-left: 14px;
+      margin: 0 0 6px 10px;
     }
-    #panel:has(#card) {
-      padding: 14px;
-      text-align: center;
-      font-size: 16px;
-    }
-    #panel:has(#card) > button {
-      width: 45%;
-      margin: 7px 2%;
+    #card a,
+    #card button {
+      font-size: 0.9em;
+      display: inline-block;
     }
     #feedback input {
       user-select: text;
     }
-    @media (max-height: 550px) {
-      #menu {
-        padding: 1vh 5vw;
-      }
-      #menu h1 {
-        font-size: 12vh;
-      }
-      #menu #start {
-        margin: 0.5em 0;
-      }
-      #menu aside {
-        margin-bottom: 6px;
-      }
-      #menu button {
-        padding: 0.33em 0.64em;
-      }
-    }
-
     #reel {
       display: flex;
       gap: 4px;
@@ -441,30 +363,146 @@
       display: grid;
       place-content: center;
       flex: 1;
-      height: 96px;
-      background: #27544d;
+      height: 90px;
+      background: #e4ebfe;
       border: 3px solid transparent;
       border-radius: 10px;
-      font-size: 25px;
+      font-size: 24px;
     }
     #reel i.recording {
-      border-color: #ff5454;
-      background: #9d303b;
+      border-color: #a22334;
+      background: #ff908c;
     }
     #flash {
       width: 100%;
-      accent-color: gold;
+      accent-color: var(--red);
+    }
+    @media (max-width: 880px) {
+      #task {
+        top: 72px;
+      }
+      #wallet {
+        right: 68px;
+      }
+    }
+    @media (orientation: portrait) {
+      #menu {
+        justify-content: flex-end;
+        padding-bottom: 3vh;
+      }
+      #menu:before {
+        clip-path: polygon(
+          0 49%,
+          67% 46%,
+          69% 48%,
+          100% 46%,
+          100% 100%,
+          0 100%
+        );
+      }
+      h1 {
+        font-size: min(12vw, 8.5vh);
+      }
+      #tag {
+        font-size: 0.8em;
+      }
+      #menu strong {
+        font-size: 1em;
+      }
+      #start {
+        width: 87vw;
+        margin: 0.72em 0;
+        font-size: 1.1em;
+      }
+      #version {
+        top: 16px;
+        bottom: auto;
+        background: var(--paper);
+        border: 2px solid;
+        padding: 0.5em;
+        text-decoration: none;
+      }
+      #actions {
+        bottom: 4vh;
+      }
+    }
+    @media (max-height: 560px) {
+      #version,
+      #tag {
+        display: none;
+      }
+      #menu {
+        font-size: 14px;
+      }
+      h1 {
+        font-size: min(7vw, 12vh);
+      }
+      #start {
+        margin: 0.65em 0;
+      }
+      #hud {
+        font-size: 14px;
+      }
+      #task {
+        top: 62px;
+      }
+      #menu button {
+        padding: 0.33em 0.55em;
+      }
+    }
+    @media (max-width: 380px) {
+      #hud,
+      aside,
+      nav {
+        font-size: 14px;
+      }
+      #panel {
+        padding: 12px;
+      }
+    }
+    @media (pointer: fine) {
+      #use:enabled::after {
+        content: "  [E]";
+        font-size: 0.76em;
+      }
+    }
+    @media (orientation: portrait) and (max-height: 660px) {
+      #tag {
+        display: none;
+      }
+      #menu {
+        padding-bottom: 1vh;
+      }
+    }
+    @media (max-height: 440px) {
+      #actions {
+        bottom: 3vh;
+      }
+      #actions button {
+        padding: 0.4em 0.65em;
+      }
+      #task {
+        top: 10px;
+      }
+      #task {
+        font-size: 13px;
+      }
+    }
+    @media (max-width: 600px) and (max-height: 440px) {
+      #task {
+        top: 60px;
+      }
     }
   </style>
   <canvas id="world"></canvas>
   <div id="reaction"></div>
   <section id="menu">
-    <small id="tag">আজবপুর পৌরসভা　 /　 নাগরিক সেবা</small>
-    <h1>কালকে আসেন</h1>
-    <div>তিনটা সিল। তিনটা লাইন। ছাতাও কি লাইনে দাঁড়ায়?</div>
-    <button id="start" class="gold">অফিসে ঢুকুন　▶</button>
+    <small id="tag">আজবপুর পৌরসভা　 /　 ফাইল নং ০৮</small>
+    <h1>কালকে <span>আসেন</span></h1>
+    <strong>সময় শেষের আগে ৩টি সিল নিন</strong>
+    <button id="start" class="gold">খেলা শুরু <b>→</b></button>
     <aside>
-      <button id="daily">★ আজকের প্যারা · ৬০ সেঃ</button
+      <button id="daily">আজকের প্যারা</button
       ><button hidden id="friend">বন্ধুর চ্যালেঞ্জ</button>
     </aside>
     <nav>
@@ -472,17 +510,23 @@
       ><button id="mode">সময় · ৬০ সেকেন্ড</button>
     </nav>
     <button class="corner" id="settings">⚙ সেটিংস</button
-    ><button id="version">আপডেট　 •　 v0.71</button>
+    ><button id="version">নতুন কী • ০.৮</button>
   </section>
   <section id="hud" hidden>
     <div id="stats" class="chip"></div>
     <div id="task" class="chip"></div>
-    <button class="corner" id="pause">Ⅱ</button>
-    <div id="hint" class="chip"></div>
+    <div id="wallet" class="chip"></div>
+    <button class="corner" id="pause" aria-label="বিরতি">Ⅱ</button>
+    <div id="hint" hidden></div>
     <div id="stick"><i></i></div>
-    <button class="gold" id="use">কথা বলুন<br />E</button>
+    <div id="actions">
+      <button id="bribe" hidden>ঘুষ ৳১৫০ → সিল</button
+      ><button id="steal" hidden>পকেটমার +৳৩০ • −২ সেঃ</button
+      ><button id="tea" hidden>চা ৳৭ • +৩ সেঃ</button
+      ><button id="use" class="gold">কাছে যান</button>
+    </div>
   </section>
   <dialog id="panel"></dialog>
   <script src="three.min.js"></script>
-  <script src="game.js?v=memes071"></script>
+  <script src="game.js?v=wallet08"></script>
 </html>
