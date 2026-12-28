@@ -487,6 +487,7 @@ function joinLine(q) {
     if (tea) {
       if (!pay(price.tea)) return resolve(false);
       teas++;
+      cue("tea");
     }
     q.done = true;
     cleared++;
@@ -572,12 +573,28 @@ const clips = {},
       "টোকেন নয়, না ষাট? উল্টা ধরছেন!",
     ],
   ];
-let speech;
+let speech,
+  voices = false;
+try {
+  voices = localStorage.getItem("ka-voices") === "yes";
+} catch {}
+const gains = {
+  stamp: 0.82,
+  paper: 0.45,
+  coin: 0.36,
+  tea: 0.63,
+  pen: 0.38,
+  bell: 0.36,
+  sigh: 0.55,
+};
 function loadSounds() {
   if (!sound || !window.AudioContext) return;
   audio ??= new AudioContext();
   if (audio.state === "suspended") audio.resume().catch(() => {});
-  for (const name of ["office", "line", "fx", "sir", "news", "meme"]) {
+  for (const name of [
+    ...Object.keys(gains),
+    ...(voices ? ["office", "line", "sir", "news", "meme"] : []),
+  ]) {
     if (clips[name]) continue;
     clips[name] = fetch("audio/" + name + ".mp3")
       .then((r) => r.arrayBuffer())
@@ -595,7 +612,8 @@ function stopVoice() {
 }
 async function cue(name, index, rate = 1) {
   if (!sound || !audio) return;
-  const isVoice = name !== "fx";
+  const isVoice = !(name in gains);
+  if (isVoice && !voices) return;
   if (isVoice) stopVoice();
   const ticket = generation;
   const buffer = await clips[name];
@@ -604,9 +622,13 @@ async function cue(name, index, rate = 1) {
     volume = audio.createGain();
   source.buffer = buffer;
   source.playbackRate.value = rate;
-  volume.gain.value = isVoice ? 0.96 : 0.46;
+  volume.gain.value = isVoice ? 0.8 : gains[name];
   source.connect(volume).connect(audio.destination);
-  if (isVoice) speech = source;
+  if (!isVoice) {
+    source.start();
+    return;
+  }
+  speech = source;
   const span =
     name === "meme"
       ? 4
@@ -619,7 +641,7 @@ async function cue(name, index, rate = 1) {
 }
 function speak(name, i) {
   cue(name, i);
-  if (sound && audio) return;
+  if (sound && audio && voices) return;
   const strip = document.createElement("div");
   strip.className = "speech";
   strip.textContent = captions[name === "office" ? 0 : 1][i];
@@ -643,18 +665,6 @@ function stamp(text, good) {
   );
 }
 
-function beep(freq) {
-  if (!sound || !window.AudioContext) return;
-  audio ??= new AudioContext();
-  const o = audio.createOscillator(),
-    g = audio.createGain();
-  o.frequency.value = freq;
-  g.gain.value = 0.075;
-  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.16);
-  o.connect(g).connect(audio.destination);
-  o.start();
-  o.stop(audio.currentTime + 0.17);
-}
 function resetInput() {
   keys.clear();
   joyX = joyZ = 0;
@@ -686,7 +696,18 @@ function options() {
         "শব্দ • " + (sound ? "চালু" : "বন্ধ"),
         () => {
           sound = !sound;
-          beep(500);
+          if (sound) loadSounds();
+          options();
+        },
+      ],
+      [
+        "পুরোনো কণ্ঠ • " + (voices ? "চালু" : "বন্ধ"),
+        () => {
+          voices = !voices;
+          try {
+            localStorage.setItem("ka-voices", voices ? "yes" : "no");
+          } catch {}
+          if (voices) loadSounds();
           options();
         },
       ],
@@ -708,7 +729,7 @@ $("mode").onclick = () => {
   $("mode").textContent = "সময় · " + bn(limit) + " সেকেন্ড";
 };
 $("version").onclick = () =>
-  popup("আপডেট", "<p>৳১০০ দিয়ে শুরু। উড়ন্ত টাকা ধরুন, চা খান, সিল নিন।</p>", [
+  popup("আপডেট", "<p>বাবুলকে জাগান, রুবির ফাইল চিনুন, মতিকে চায়ের আগেই ধরুন!</p>", [
     ["ঠিক আছে", noop],
   ]);
 function show(s) {
@@ -744,7 +765,7 @@ function start() {
   freshWallet();
   pos.set(0, 0, 2.65);
   hero.rotation.y = Math.PI;
-  beep(420);
+  cue("paper");
 }
 $("start").onclick = () => run(1 + Math.floor(Math.random() * 4294967294));
 function pause() {
@@ -869,7 +890,113 @@ let seals,
   zone,
   began,
   trips;
+// Each clerk has a different shortcut. A miss sends the player on the usual errand.
+const officerNames = ["ঘুমকাতুরে বাবুল", "খুঁতখুঁতে রুবি", "চা-পাগল মতি"];
+const glasses = clerks[1];
+for (const side of [-1, 1]) {
+  shape(glasses, side * 0.129, 1.75, 0.3, 0.205, 0.14, 0.04, 0x293347);
+  shape(glasses, side * 0.129, 1.75, 0.323, 0.158, 0.094, 0.02, 0xa8d5df);
+}
+shape(glasses, 0, 1.76, 0.32, 0.1, 0.025, 0.02, black);
+shape(glasses, 0, 1.94, -0.39, 0.52, 0.52, 0.52, black, round);
+shape(clerks[0], 0, 1.57, 0.19, 0.51, 0.27, 0.3, 0x867b74, round);
+shape(clerks[2], 0, 2.05, 0, 0.7, 0.19, 0.66, cream, disc);
+const deskStamps = clerks.map((p, i) => {
+  const g = group(scene, p.position.x + 0.39, 1.24, -4.32);
+  shape(g, 0, 0.06, 0, 0.32, 0.12, 0.28, 0xc83127);
+  shape(g, 0, 0.2, 0, 0.11, 0.23, 0.11, dark, disc);
+  shape(g, 0, 0.34, 0, 0.24, 0.19, 0.24, 0xc83127, round);
+  return g;
+});
+let signedAt = -1,
+  signedTime = 0,
+  awake = false;
+function clerkMotion(t, dt) {
+  signedTime = Math.max(0, signedTime - dt);
+  clerks.forEach((p, i) => {
+    const hit = i === signedAt && signedTime > 0;
+    const arm = hit ? Math.sin(signedTime * 5.23599) : 0;
+    p.limbs[3].rotation.x = -1.18 - arm * 0.94 + 0.07 * Math.sin(t * 0.004 + i);
+    deskStamps[i].position.y = 1.24 + arm * 0.52;
+    p.rotation.x =
+      i === 0 && !awake
+        ? 0.27 + 0.09 * Math.sin(t * 0.002)
+        : 0.025 * Math.cos(t * 0.003 + i);
+    if (i !== 2) p.rotation.y = 0.14 * Math.sin(t * 0.002 + i);
+  });
+}
+function shortcut(desk, event) {
+  if (desk === 0) {
+    show("wake");
+    mini = { t: 0, count: 0, event };
+    popup(
+      "বাবুল সাহেব ঘুমাচ্ছেন",
+      '<div id="nap">💤</div><progress id="clockbar" value="3" max="3"></progress>',
+      [],
+    );
+    const b = document.createElement("button");
+    b.className = "gold";
+    b.textContent = "৪ বার টোকা দিন";
+    b.onclick = () => {
+      if (!mini || state !== "wake") return;
+      mini.count++;
+      cue("stamp");
+      $("nap").textContent = ["💤", "😴", "🥱", "👀", "😳"][mini.count];
+      b.textContent = "আর " + bn(4 - mini.count) + " বার!";
+      if (mini.count === 4) completeShortcut(true);
+    };
+    panel.append(b);
+    b.focus();
+  } else {
+    show("verify");
+    const digits = [17, 71, 77, 11, 27, 72, 21, 12];
+    const startIndex = Math.floor(rng() * digits.length);
+    const codes = [0, 1, 2].map(
+      (n) => digits[(startIndex + n) % digits.length],
+    );
+    mini = { t: 0, event, codes, correct: Math.floor(rng() * 3) };
+    cue("paper");
+    popup(
+      "রুবি আপার ফাইল",
+      '<div id="serial">নম্বর মনে রাখুন<br><b>' +
+        bn(codes[mini.correct]) +
+        '</b></div><progress id="clockbar" value="5" max="5"></progress><div id="numbers"></div>',
+      [],
+    );
+  }
+}
+function clerkTick() {
+  $("clockbar").value = (state === "wake" ? 3 : 5) - mini.t;
+  if (state === "verify" && mini.t >= 1.35 && !mini.shown) {
+    mini.shown = true;
+    $("serial").textContent = "কোন ফাইলটা?";
+    mini.codes.forEach((code, i) => {
+      const b = document.createElement("button");
+      b.textContent = "📁 " + bn(code);
+      b.onclick = () => completeShortcut(i === mini.correct);
+      $("numbers").append(b);
+    });
+  }
+  if (mini.t >= (state === "wake" ? 3 : 5)) completeShortcut(false);
+}
+function completeShortcut(ok) {
+  const { event } = mini,
+    first = state === "wake";
+  panel.close();
+  mini = null;
+  show("play");
+  if (!ok) return sendAway(event, true);
+  wins++;
+  const line = first ? "ঘুম ভাঙতেই সিল!" : "ফাইল চিনে ফেলছেন!";
+  highlights.push(
+    first ? "চার টোকায় বাবুল সাহেবের ঘুম শেষ" : "চশমা ছাড়াই ফাইল চিনলেন নাগরিক",
+  );
+  advance(line);
+}
+
 function newCase() {
+  awake = false;
+  signedAt = -1;
   const choices = files;
   lastCase = choices[Math.floor(rng() * choices.length)];
   [fileTitle, route] = lastCase;
@@ -911,9 +1038,18 @@ function say(line) {
 }
 function advance(line) {
   if (route[step] < 3) {
+    signedAt = route[step];
+    signedTime = 0.6;
+    if (signedAt === 0) awake = true;
     seals++;
-    cue("fx", 0);
-    stamp("সিল " + bn(seals) + "/৩", true);
+    cue("stamp");
+    stamp(
+      (signedAt === 0 ? "ঘুম শেষ! " : signedAt === 1 ? "ফাইল ঠিক! " : "") +
+        "সিল " +
+        bn(seals) +
+        "/৩",
+      true,
+    );
     if (seals < 3) cue("office", 8);
   }
   returning = false;
@@ -923,7 +1059,7 @@ function advance(line) {
 }
 function end(win, line) {
   show("end");
-  cue("fx", win ? 3 : 1);
+  if (!win) cue("sigh");
   cue("office", win ? 10 : 9);
   if (!win && seals === 2) cue("news", 2);
   receipt(win);
@@ -931,7 +1067,7 @@ function end(win, line) {
 function sendAway(event, missed) {
   show("play");
   if (missed) {
-    cue("fx", 1);
+    cue("sigh");
     stamp("ধরা!", false);
   }
   detour = event[3];
@@ -979,7 +1115,7 @@ function challenge(event) {
           if (++hitCount === 1) {
             panel.showModal();
             newSweep();
-            beep(710);
+            cue("pen");
             return;
           }
           wins++;
@@ -1032,10 +1168,10 @@ function use() {
   const desk = currentDesk();
   if (desk === 3) {
     copies++;
-    cue("fx", 2, 1.55);
+    cue("paper");
     stamp("কপি রেডি!", true);
   }
-  if (desk === 4) cue("fx", 1, 1.6);
+  if (desk === 4) cue("tea");
 
   if (detour !== null) {
     detour = null;
@@ -1049,29 +1185,34 @@ function use() {
     return;
   }
   if (desk === 3) return advance("কপি নেন। খুচরা নাই, চকলেট নেন।");
-  const event = events.get(desk);
+  const event = events.get(desk) ?? incidents[desk === 0 ? 0 : 1];
   if (returning)
     return advance(
       "এত তাড়াতাড়ি! আমি তো ‘কালকে’ বলার জন্য মুখ রেডি করে রাখছিলাম।",
     );
-  if (!event)
-    return advance(
-      [
-        "আজকে বাসে সিট পাইছি। আপনার দিনটাও ভালো কইরা দিলাম।",
-        "কাউকে বইলেন না, একবারেই কাজ করে দিলাম।",
-        "ভাই, আপনার ফাইলের তো সবই ঠিক!",
-      ][desk],
-    );
+  const classic = desk === 1 && seed % 4 === 0;
   show("talk");
-  popup(event[1], "", [
+  popup(officerNames[desk], "<div>" + event[1] + "</div>", [
     [event[3] === 3 ? "কপি ৳২" : "মামার দোকান", () => sendAway(event, false)],
-    ["পাল্টা জবাব ⚡", () => challenge(event)],
+    [
+      desk === 0 ? "টোকা দিন" : classic ? "পাল্টা জবাব" : "ফাইল চিনুন",
+      () => (classic ? challenge(event) : shortcut(desk, event)),
+    ],
   ]);
-  speak("office", incidents.indexOf(event));
+  cue("office", incidents.indexOf(event));
 }
 $("use").onclick = use;
 onkeydown = (e) => {
   if (mini && !e.repeat) {
+    if (state === "wake" && e.code === "Space") {
+      e.preventDefault();
+      panel.querySelector("button").click();
+      return;
+    }
+    if (state === "verify" && ["1", "2", "3"].includes(e.key)) {
+      $("numbers").children[Number(e.key) - 1]?.click();
+      return;
+    }
     if (state === "film") {
       if (["KeyA", "ArrowLeft", "Digit1"].includes(e.code)) mini.lane = 0;
       if (["KeyD", "ArrowRight", "Digit2"].includes(e.code)) mini.lane = 2;
@@ -1175,14 +1316,16 @@ const notes = [
   shape(g, 0, 0, 0, 1.03, 0.55, 0.054, 0x154138);
   sign(g, 0, 0, 0.035, 0.98, 0.5, "৳২৫", "#a2ff95", "#114a32");
   g.visible = false;
-  return { g, x, z, at: i * 2.5 };
+  return { g, x, z, at: Infinity };
 });
 function freshWallet() {
   wallet = 100;
   extraTime = picked = bribes = moneyClock = 0;
   boughtTea = false;
+  const first = seed % notes.length;
   notes.forEach((n, i) => {
-    n.at = i * 2.5;
+    const slot = (i + first) % notes.length;
+    n.at = slot < limit / 15 ? 6 + slot * 15 : Infinity;
     n.g.visible = false;
   });
   updateBalance();
@@ -1202,10 +1345,21 @@ function pay(n) {
 }
 function fly(dt) {
   moneyClock += dt;
+  // A single rescue note prevents a required copy from deadlocking a broke run.
+  if (
+    wallet < price.copy &&
+    currentDesk() === 3 &&
+    !notes.some((n) => n.at <= moneyClock && moneyClock < n.at + 7)
+  ) {
+    const emergency = notes[0];
+    emergency.at = moneyClock;
+    for (const n of notes.slice(1))
+      if (n.at > moneyClock && n.at < moneyClock + 7) n.at = Infinity;
+  }
   notes.forEach((n, i) => {
     const a = moneyClock - n.at;
-    n.g.visible = a >= 0;
-    if (a < 0) return;
+    n.g.visible = a >= 0 && a < 7;
+    if (!n.g.visible) return;
     n.g.position.set(
       n.x + Math.sin(a * 1.6 + i) * 0.82,
       0.87 + 0.19 * Math.sin(a * 3) + Math.max(0, 2 - a * 3),
@@ -1219,8 +1373,8 @@ function fly(dt) {
       wallet += 25;
       updateBalance();
       stamp("+৳২৫", true);
-      beep(990);
-      n.at = moneyClock + 8 + i;
+      cue("coin");
+      n.at = Infinity;
       n.g.visible = false;
     }
   });
@@ -1249,7 +1403,7 @@ function pocket() {
   pera += 2;
   updateBalance();
   stamp("+৳৩০ • −২ সেঃ", false);
-  cue("fx", 3);
+  cue("coin");
   highlights.push("লাইনে ফাইল আছে, মানিব্যাগ নাই!");
 }
 function drink() {
@@ -1266,7 +1420,7 @@ function drink() {
   seconds += 3;
   extraTime += 3;
   stamp("চা • +৩ সেঃ", true);
-  beep(740);
+  cue("tea");
 }
 function bribe() {
   if (state !== "play" || seconds <= 0 || !canBribe() || !pay(price.bribe))
@@ -1323,7 +1477,7 @@ function hud(d, arrow) {
       story.t < 3
         ? "স্যারকে ধরুন • " + bn(Math.ceil(3 - story.t))
         : "স্যার যাচ্ছেন…";
-  if (story?.kind === "tea") goal = "চায়ের দোকানে স্যার";
+  if (story?.kind === "tea") goal = "চায়ের দোকানে স্যার • −২ সেঃ";
   if (cashNeeded) goal = "কপির জন্য সবুজ নোট ধরুন";
   $("task").textContent =
     goal +
@@ -1521,7 +1675,7 @@ function finishBell(ok) {
   panel.close();
   clearLine(q);
   if (ok) {
-    beep(985);
+    cue("bell");
     stamp("ধরা!", true);
     highlights.push("বারো ফাইলসহ এক মিনিট ভাই আটক");
     headline = "বারো ফাইলসহ এক মিনিট ভাই আটক";
@@ -1530,7 +1684,7 @@ function finishBell(ok) {
     seconds -= 3;
     pera += 3;
     stamp("−৩ সেঃ", false);
-    cue("fx", 1);
+    cue("sigh");
     say("বারোটা ফাইল ঢুকে গেল!");
   }
 }
@@ -1555,7 +1709,7 @@ function finishPaper(ok) {
   copies++;
   if (ok) {
     stamp("কপি রেডি!", true);
-    cue("fx", 2);
+    cue("paper");
   } else {
     seconds -= 2;
     stamp("−২ সেঃ", false);
@@ -1589,6 +1743,7 @@ function reserve(q) {
 function chase() {
   story = { kind: "chase", t: 0 };
   mug.visible = true;
+  cue("tea");
   joke(1, 3);
 }
 function stories(dt) {
@@ -1642,6 +1797,10 @@ function storyUse() {
     return;
   }
   if (story.kind === "tea") {
+    cue("tea");
+    seconds -= 2;
+    pera += 2;
+    if (seconds <= 0) return end(false);
     headline = "চায়ের দোকানে ফাইল পাস!";
   } else headline = "চায়ের আগেই স্যারকে ধরে ফেললেন!";
   highlights.push(headline);
@@ -1707,13 +1866,14 @@ function filmTick() {
     : "ক্যামেরা ফাঁকি দিয়ে লাইন পাস!";
   highlights.push(line);
   stamp(caught ? "আরেক টেক! −৩" : "ফ্রেমের বাইরে!", !caught);
-  cue("fx", caught ? 1 : 0);
+  cue(caught ? "sigh" : "paper");
   if (seconds <= 0) return end(false, line);
   chase();
 }
 function specialTick(dt) {
   if (!mini) return;
   mini.t += dt;
+  if (state === "wake" || state === "verify") return clerkTick();
   if (state === "film") return filmTick();
   if (state === "bell") {
     if (mini.t >= mini.delay) $("files").textContent = "📁📁📁";
@@ -1867,7 +2027,7 @@ function receipt(win) {
   );
   const url = new URL(location.href);
   url.search = new URLSearchParams({
-    v: "wallet08",
+    v: "clerks09",
     round: seed,
     time: limit,
     daily: dayMode ? 1 : 0,
@@ -1911,6 +2071,7 @@ function frame(t) {
   let dt = Math.min(0.1, (t - last) / 1000);
   last = t;
   specialTick(dt);
+  clerkMotion(t, dt);
   fans.forEach((f) => (f.rotation.y = t * (state === "paper" ? 0.02 : 0.002)));
   const wide = state === "menu" ? 52 : camera.aspect < 1 ? 94 : 76;
   if (camera.fov !== wide) {

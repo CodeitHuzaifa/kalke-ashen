@@ -493,11 +493,30 @@
         top: 60px;
       }
     }
+
+    #numbers {
+      display: flex;
+      gap: 7px;
+    }
+    #numbers button {
+      padding: 0.7em 0.15em;
+    }
+    #clockbar {
+      width: 100%;
+      accent-color: var(--blue);
+    }
+    #serial {
+      min-height: 94px;
+    }
+    #serial b,
+    #nap {
+      font-size: 2.5em;
+    }
   </style>
   <canvas id="world"></canvas>
   <div id="reaction"></div>
   <section id="menu">
-    <small id="tag">আজবপুর পৌরসভা　 /　 ফাইল নং ০৮</small>
+    <small id="tag">আজবপুর পৌরসভা　 /　 ফাইল নং ০৯</small>
     <h1>কালকে <span>আসেন</span></h1>
     <strong>সময় শেষের আগে ৩টি সিল নিন</strong>
     <button id="start" class="gold">খেলা শুরু <b>→</b></button>
@@ -510,7 +529,7 @@
       ><button id="mode">সময় · ৬০ সেকেন্ড</button>
     </nav>
     <button class="corner" id="settings">⚙ সেটিংস</button
-    ><button id="version">নতুন কী • ০.৮</button>
+    ><button id="version">নতুন কী • ০.৯</button>
   </section>
   <section id="hud" hidden>
     <div id="stats" class="chip"></div>
@@ -528,5 +547,5 @@
   </section>
   <dialog id="panel"></dialog>
   <script src="three.min.js"></script>
-  <script src="game.js?v=wallet08"></script>
+  <script src="game.js?v=clerks09"></script>
 </html>
