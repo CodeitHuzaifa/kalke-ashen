@@ -179,6 +179,7 @@ const obstacles = [];
 function block(x, z, w, d) {
   obstacles.push([x, z, w / 2 + 0.34, d / 2 + 0.34]);
 }
+const clerks = [];
 spots.forEach(([x, z], i) => {
   let g = group(scene, x, 0, z);
   block(x, z, 3.6, 1.36);
@@ -210,7 +211,7 @@ spots.forEach(([x, z], i) => {
   shape(g, -1.22, 1.36, 0.1, 0.19, 0.26, 0.19, cream, disc);
   shape(g, -1.22, 1.495, 0.1, 0.16, 0.012, 0.16, wood, disc);
   if (i < 3) {
-    person(x, z - 0.95, [0xedb2be, 0xa4cde2, 0xeae2bd][i]);
+    clerks.push(person(x, z - 0.95, [0xedb2be, 0xa4cde2, 0xeae2bd][i]));
     block(x, z - 0.96, 0.65, 0.7);
   } else {
     shape(g, 0, 1.55, 0, 1.36, 0.67, 0.9, 0xbfcac5);
@@ -433,10 +434,10 @@ function fillQueues() {
   const pool = crowd.slice();
   for (const { g } of pool) g.visible = false;
   queues = [0, 1, 2].map((desk) => {
-    const size = 3 + Math.floor(Math.random() * 2),
+    const size = 3 + Math.floor(rng() * 2),
       x = (desk - 1) * 5.47;
     const people = Array.from({ length: size }, (_, j) => {
-      const [npc] = pool.splice(Math.floor(Math.random() * pool.length), 1);
+      const [npc] = pool.splice(Math.floor(rng() * pool.length), 1);
       const { g } = npc;
       g.visible = true;
       g.position.set(x + (j % 2 ? 0.09 : -0.09), 0, -3.15 + j * 1.04);
@@ -472,6 +473,9 @@ function animateLines(dt, t) {
   }
 }
 function joinLine(q) {
+  const id = q.people.at(-1).i;
+  if (id === 0) return bell(q);
+  if (id === 1) return reserve(q);
   const { v, g } = q.people.at(-1);
   g.rotation.y = 0;
   show("queue");
@@ -479,11 +483,12 @@ function joinLine(q) {
   const wait = q.people.length - 1;
   const chance = limit === 30 ? 0.7 : 0.55;
   function resolve(risk) {
-    const lucky = risk && Math.random() < chance;
+    const lucky = risk && rng() < chance;
     const cost = risk ? (lucky ? 0 : 5) : wait;
     if (risk) risks++;
     q.done = true;
     cleared++;
+    if (currentDesk() === 2) chase();
     pera += Math.min(cost, Math.ceil(seconds));
     seconds -= cost;
     show("play");
@@ -491,6 +496,7 @@ function joinLine(q) {
     stamp(lucky ? "লাইন ফাঁকা!" : "−" + bn(cost) + " সেঃ", lucky);
     const result = risk ? v[lucky ? 5 : 6] : "লাইন আগাইল। এবার আপনার পালা!";
     if (seconds <= 0) return end(false, result);
+    if (story?.kind === "chase") return;
     say(result + (cost ? " (−" + bn(cost) + " সেঃ)" : ""));
   }
   popup(v[0], "", [
@@ -500,7 +506,15 @@ function joinLine(q) {
       () => resolve(true),
     ],
   ]);
-  speak("line", visitors.indexOf(v));
+  if (id === 2) {
+    cue("sir", 1);
+    panel
+      .querySelector("h2")
+      .insertAdjacentHTML(
+        "afterend",
+        "<div class=speech>" + jokes[0][1] + "</div>",
+      );
+  } else speak("line", visitors.indexOf(v));
 }
 const hero = person(0, 3, 0xffb310, true);
 const marker = group(scene, 0, 0, 0);
@@ -574,7 +588,7 @@ function loadSounds() {
   if (!sound || !window.AudioContext) return;
   audio ??= new AudioContext();
   if (audio.state === "suspended") audio.resume().catch(() => {});
-  for (const name of ["office", "line", "fx"]) {
+  for (const name of ["office", "line", "fx", "sir", "news"]) {
     if (clips[name]) continue;
     clips[name] = fetch("audio/" + name + ".mp3")
       .then((r) => r.arrayBuffer())
@@ -604,7 +618,8 @@ async function cue(name, index, rate = 1) {
   volume.gain.value = isVoice ? 0.96 : 0.46;
   source.connect(volume).connect(audio.destination);
   if (isVoice) speech = source;
-  source.start(0, index * (isVoice ? 3 : 2), isVoice ? 2.97 : 1.82);
+  const span = name === "sir" || name === "news" ? 4.5 : isVoice ? 3 : 2;
+  source.start(0, index * span, span - 0.03);
 }
 function speak(name, i) {
   cue(name, i);
@@ -698,7 +713,7 @@ $("mode").onclick = () => {
 $("version").onclick = () =>
   popup(
     "আপডেট",
-    "<p>v0.6 • অফিসের আওয়াজ</p>বাংলা কণ্ঠ, নতুন সাউন্ড, ওয়াইড ক্যামেরা। ১ বা ২ দিয়ে জবাব দিন।<p>v0.5 • পাল্টা জবাব</p>পরপর দুইবার সবুজে থামান। দ্বিতীয়বার গতি বাড়বে, লক্ষ্য ছোট হবে।<p>v0.4 • লাইনের প্যারা</p>তিন লাইনে বারো চরিত্র। কার কথায় কয় সেকেন্ড গেল, দেখুন রসিদে।<p>v0.3 • আজকে আবার কী ঝামেলা?</p>নতুন ফাইল, মামার চা, পাল্টা জবাব আর ভোগান্তির রসিদ।<p>২৭ ডিসেম্বর ২০২৬ • v0.2</p>থ্রিডি অফিস, হাঁটা ও দৌড়, টাচ কন্ট্রোল, ফটোকপি আর দুই রকম সময়সীমা।<p>v0.1 • প্রথম কাউন্টার গেম</p>",
+    "<p>v0.7 • আজকের প্যারা</p>ছাতার রেস, ফাইল ধরুন, ঘণ্টা বাজান, স্যারকে ধরুন। তিন রকম রসিদ!<p>v0.6 • অফিসের আওয়াজ</p>বাংলা কণ্ঠ, নতুন সাউন্ড, ওয়াইড ক্যামেরা। ১ বা ২ দিয়ে জবাব দিন।<p>v0.5 • পাল্টা জবাব</p>পরপর দুইবার সবুজে থামান। দ্বিতীয়বার গতি বাড়বে, লক্ষ্য ছোট হবে।<p>v0.4 • লাইনের প্যারা</p>তিন লাইনে বারো চরিত্র। কার কথায় কয় সেকেন্ড গেল, দেখুন রসিদে।<p>v0.3 • আজকে আবার কী ঝামেলা?</p>নতুন ফাইল, মামার চা, পাল্টা জবাব আর ভোগান্তির রসিদ।<p>২৭ ডিসেম্বর ২০২৬ • v0.2</p>থ্রিডি অফিস, হাঁটা ও দৌড়, টাচ কন্ট্রোল, ফটোকপি আর দুই রকম সময়সীমা।<p>v0.1 • প্রথম কাউন্টার গেম</p>",
     [["ঠিক আছে", noop]],
   );
 function show(s) {
@@ -709,6 +724,9 @@ function show(s) {
   marker.visible = ring.visible = s !== "menu";
 }
 function home() {
+  resetStories();
+  limit = 60;
+  $("mode").textContent = "সময় · ৬০ সেকেন্ড";
   stopVoice();
   show("menu");
   queues = [];
@@ -726,24 +744,30 @@ function start() {
   seconds = limit;
   newCase();
   fillQueues();
+  cast();
+  highlights = [];
   flight = Math.PI / 3.2;
   token.visible = true;
   pos.set(0, 0, 2.65);
   hero.rotation.y = Math.PI;
   beep(420);
 }
-$("start").onclick = start;
+$("start").onclick = () => run(1 + Math.floor(Math.random() * 4294967294));
 function pause() {
   if (state !== "play") return;
   show("pause");
   popup("একটু চা বিরতি", "", [
     ["চালিয়ে যান", () => show("play")],
-    ["আবার শুরু", start],
+    ["আবার শুরু", () => run(seed, dayMode)],
     ["মেনু", home],
   ]);
 }
 $("pause").onclick = pause;
 panel.oncancel = (e) => {
+  if (mini) {
+    e.preventDefault();
+    return;
+  }
   if (state === "queue" || state === "talk" || state === "challenge") {
     e.preventDefault();
     return;
@@ -852,49 +876,33 @@ let seals,
   began,
   trips;
 function newCase() {
-  try {
-    const prior = JSON.parse(sessionStorage.getItem("office03-last"));
-    if (prior) {
-      lastCase = files[prior.file];
-      previous = incidents.filter((_, i) => prior.events.includes(i));
-    }
-  } catch {}
-  let choices = files.filter(
-    ([title, path]) => title !== lastCase?.[0] && path[0] !== lastCase?.[1][0],
-  );
-  lastCase = choices[Math.floor(Math.random() * choices.length)];
+  const choices = files;
+  lastCase = choices[Math.floor(rng() * choices.length)];
   [fileTitle, route] = lastCase;
   seals = visits = copies = teas = wins = trips = 0;
   detour = null;
   returning = false;
   events = new Map();
   const desks = route.filter((i) => i < 3);
-  let pool = incidents.filter((e) => !previous.includes(e));
+  let pool = incidents.slice();
   previous = [];
   // First clerk always has a story. Later clerks occasionally just do their job.
   for (const desk of desks) {
-    if (events.size && Math.random() > (limit === 30 ? 0.38 : 0.68)) continue;
+    if (events.size && rng() > (limit === 30 ? 0.38 : 0.68)) continue;
     let eligible = pool.filter((e) => e[3] !== route[route.indexOf(desk) - 1]);
     if (!eligible.length) eligible = pool;
-    let roll = Math.random() * eligible.reduce((a, e) => a + e[0], 0);
+    let roll = rng() * eligible.reduce((a, e) => a + e[0], 0);
     let event = eligible.find((e) => (roll -= e[0]) < 0);
     events.set(desk, event);
     previous.push(event);
     pool = pool.filter((e) => e !== event);
   }
-  try {
-    sessionStorage.setItem(
-      "office03-last",
-      JSON.stringify({
-        file: files.indexOf(lastCase),
-        events: previous.map((e) => incidents.indexOf(e)),
-      }),
-    );
-  } catch {}
   notice = fileTitle + " • " + names[route[0]] + " থেকে শুরু";
   until = performance.now() + 2900;
 }
 function currentDesk() {
+  if (story?.kind === "copy") return 3;
+  if (story?.kind === "tea") return 4;
   return detour ?? route[step];
 }
 function target() {
@@ -923,52 +931,8 @@ function end(win, line) {
   show("end");
   cue("fx", win ? 3 : 1);
   cue("office", win ? 10 : 9);
-  const rank = !win
-    ? "আগামীকালের ভিআইপি"
-    : pera >= 9
-      ? "লাইনে দাঁড়িয়ে পিএইচডি"
-      : cleared === 3 && pera === 0
-        ? "লাইন ম্যানেজমেন্টের বস"
-        : wins >= 2
-          ? "যুক্তির ব্যারিস্টার"
-          : teas >= 2
-            ? "চায়ের দোকানের শেয়ারহোল্ডার"
-            : copies >= 2
-              ? "ফটোকপি সমিতির সভাপতি"
-              : trips === 0
-                ? "এক কথায় কাজ আদায়"
-                : "অফিসের পুরনো মুখ";
-  popup(
-    win ? "আজকেই হইছে!" : "কালকে আসেন!",
-    '<p class="quote">' +
-      (line || "ঘড়িতে চারটা। ফাইলটা এখানেই থাক, আপনি বাসায় যান।") +
-      '</p><div class="slip">ভোগান্তির রসিদ • ' +
-      fileTitle +
-      "<br>সিল " +
-      bn(seals) +
-      "/৩　 কাউন্টারে হাজিরা " +
-      bn(visits) +
-      " বার<br>লাইন " +
-      bn(cleared) +
-      "টি • ঝুঁকি " +
-      bn(risks) +
-      " বার<br>লাইনের প্যারা " +
-      bn(pera) +
-      " সেকেন্ড<br>ফটোকপি " +
-      bn(copies) +
-      "　 চায়ের দোকান " +
-      bn(teas) +
-      " বার<br>পাল্টা জবাবে জয় " +
-      bn(wins) +
-      "　 সময় " +
-      bn(Math.ceil(limit + (flight < 0 ? 3 : 0) - Math.max(0, seconds))) +
-      " সেকেন্ড</div>উপাধি • " +
-      rank,
-    [
-      ["নতুন ফাইল নিয়ে আসি", start],
-      ["মেনু", home],
-    ],
-  );
+  if (!win && seals === 2) cue("news", 2);
+  receipt(win);
 }
 function sendAway(event, missed) {
   show("play");
@@ -978,16 +942,17 @@ function sendAway(event, missed) {
   }
   detour = event[3];
   trips++;
-  say((missed ? "স্যার শুনলেন না! " : "") + event[4]);
+  if (missed) joke(0, 0);
+  else say(event[4]);
 }
 let hitCount, sweepMs, width, reverse, displayed, pressedAt;
 function newSweep() {
   width = hitCount ? 0.11 : 0.14;
-  sweepMs = (hitCount ? 620 : 730) + Math.random() * 100;
+  sweepMs = (hitCount ? 620 : 730) + rng() * 100;
   // Put the second target on the opposite half so repeating the tap won't work.
-  const right = hitCount ? zone < 0.5 : Math.random() < 0.5;
-  zone = (right ? 0.55 : 0.13) + Math.random() * 0.18;
-  reverse = Math.random() < 0.5;
+  const right = hitCount ? zone < 0.5 : rng() < 0.5;
+  zone = (right ? 0.55 : 0.13) + rng() * 0.18;
+  reverse = rng() < 0.5;
   pressedAt = null;
   began = performance.now() + 250;
   $("zone").style.left = zone * 100 + "%";
@@ -1040,16 +1005,27 @@ function challenge(event) {
     pressedAt = null;
   };
   btn.onkeydown = (e) => {
+    if (mini && !e.repeat) {
+      if (state === "bell" && e.code === "Space") {
+        e.preventDefault();
+        panel.querySelector("button").click();
+      }
+      if (state === "paper" && ["1", "2", "3"].includes(e.key))
+        $("wind").children[Number(e.key) - 1].click();
+      return;
+    }
     if (!e.repeat) pressedAt = displayed;
   };
   newSweep();
 }
 function use() {
   if (state !== "play") return;
+  if (seconds <= 0) return end(false);
   if (target().distanceTo(pos) > 1.95) {
     say("হলুদ বৃত্তের কাছে যান");
     return;
   }
+  if (story) return storyUse();
   const q = activeLine();
   if (q) return joinLine(q);
   visits++;
@@ -1095,6 +1071,15 @@ function use() {
 }
 $("use").onclick = use;
 onkeydown = (e) => {
+  if (mini && !e.repeat) {
+    if (state === "bell" && e.code === "Space") {
+      e.preventDefault();
+      panel.querySelector("button").click();
+    }
+    if (state === "paper" && ["1", "2", "3"].includes(e.key))
+      $("wind").children[Number(e.key) - 1].click();
+    return;
+  }
   if (
     !e.repeat &&
     panel.open &&
@@ -1180,7 +1165,7 @@ function fly(dt) {
   token.position.set(
     4.2 * Math.sin(flight * 1.6),
     1.15 + 0.2 * Math.sin(flight * 5),
-    1.53 + 0.20 * Math.sin(flight * 3),
+    1.53 + 0.2 * Math.sin(flight * 3),
   );
   token.rotation.z = Math.sin(flight * 6) * 0.24;
   token.rotation.y = yaw;
@@ -1215,6 +1200,7 @@ function play(dt, t) {
       (l.rotation.x =
         n > 0.05 ? Math.sin(phase) * [0.56, -0.38, -0.56, 0.25][i] : 0),
   );
+  stories(dt);
   let goal = target(),
     d = goal.distanceTo(pos),
     delta = goal.clone().sub(pos);
@@ -1228,7 +1214,13 @@ function play(dt, t) {
   $("stats").textContent =
     "◷ " + bn(Math.ceil(seconds)) + "　সিল " + bn(seals) + "/৩";
   $("task").textContent =
-    names[currentDesk()] +
+    (story?.kind === "chase"
+      ? story.t < 3
+        ? "স্যারকে ধরুন " + bn(Math.ceil(3 - story.t))
+        : "চায়ে যাচ্ছেন…"
+      : story?.kind === "back"
+        ? "ছাতার আগে ফিরুন"
+        : names[currentDesk()]) +
     (activeLine() ? " • লাইন " + bn(activeLine().people.length) + " জন" : "") +
     "　" +
     (d < 1.95 ? "✓" : arrow + " " + bn(Math.ceil(d)) + " মি");
@@ -1260,13 +1252,474 @@ onresize = () => {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setSize(innerWidth, innerHeight);
 };
+const jokes = [
+  [
+    "রাগ করছেন? তাইলে বসেন। বসার ফর্মটা আনছেন?",
+    "ভাই, নাটকটা পরে করেন। পেছনে সিজন টু দাঁড়ায় আছে!",
+    "চৌধুরী সাহেব! আপনার সিল আর আমার ফাইলের মাঝে আজও একটা ফটোকপি!",
+    "চা খাচ্ছি না, কাপের সাথে মিটিং করতেছি।",
+    "এইটা ফাইল না ভাই, আমার বাজারের লিস্ট!",
+    "একটা সই? তাইলে এত ফাইলের বংশবিস্তার হইল কেমনে?",
+  ],
+  [
+    "চাচা, আপনে থাকেন। ছাতার কাজ শেষ!",
+    "অবিশ্বাস্য! ছাতা জিতছে, মানুষ হেরে গেছে!",
+    "শেষ সিলটা… লাগছে! না! কালি নাই!",
+    "ওই যে স্যার! কাপ নিছে, এখনই ধরেন!",
+    "এক মিনিট ভাইয়ের হাতে বারোটা ফাইল! ঘণ্টা বাজান!",
+    "ফ্যানের বাতাসে ফাইল উড়ছে! লাল সিলটা ধরেন!",
+  ],
+];
+let seed,
+  randomState,
+  dayMode = false,
+  headline,
+  mini,
+  story,
+  fold,
+  dayScore;
+const params = new URLSearchParams(location.search);
+const shared = Number(params.get("round")) >>> 0;
+function rng() {
+  randomState = (Math.imul(1664525, randomState) + 1013904223) >>> 0;
+  return randomState / 4294967296;
+}
+function dailySeed() {
+  return Number(
+    new Date(Date.now() + 21600000)
+      .toISOString()
+      .slice(0, 10)
+      .replaceAll("-", ""),
+  );
+}
+function run(id, daily = false) {
+  seed = randomState = id;
+  dayMode = daily;
+  start();
+}
+$("daily").onclick = () => {
+  limit = 60;
+  run(dailySeed(), true);
+};
+if (shared) {
+  $("friend").hidden = false;
+  $("friend").onclick = () => {
+    limit = params.get("time") === "30" ? 30 : 60;
+    run(shared, params.get("daily") === "1");
+  };
+}
+const umbrella = group(scene, 0, 0, 0);
+shape(umbrella, 0, 0.73, 0, 0.045, 1.46, 0.045, dark);
+shape(
+  umbrella,
+  0,
+  1.54,
+  0,
+  1.45,
+  0.6,
+  1.45,
+  0xe8354c,
+  new T.ConeGeometry(0.5, 1, 10),
+);
+shape(umbrella, 0, 1.86, 0, 0.1, 0.19, 0.1, cream, disc);
+shape(umbrella, 0, 1.3, 0, 1.41, 0.07, 1.41, 0xffcc33, disc);
+const folder = group(scene, 0, 0, 0);
+shape(folder, 0, 0.08, 0, 0.72, 0.09, 0.56, 0x1481ec);
+shape(folder, 0, 0.14, 0, 0.54, 0.02, 0.4, cream);
+const mug = shape(clerks[2], -0.38, 1.5, 0.38, 0.26, 0.29, 0.26, cream, disc);
+const clerkHome = clerks[2].position.clone();
+function resetStories() {
+  story = null;
+  mini = null;
+  headline = "ফাইলের পেছনে সারাদিন";
+  fold = false;
+  umbrella.visible = folder.visible = mug.visible = false;
+  clerks[2].position.copy(clerkHome);
+  clerks[2].rotation.y = 0;
+}
+function cast() {
+  resetStories();
+  const order = route.filter((d) => d < 3);
+  const roles = rng() < 0.5 ? [0, 1] : [1, 0];
+  roles.push(rng() < 0.45 ? 2 : 3 + Math.floor(rng() * 9));
+  for (let j = 0; j < 3; j++) {
+    const q = queues[order[j]],
+      a = q.people.at(-1),
+      b = crowd[roles[j]];
+    if (a === b) continue;
+    const other = queues.find((l) => l.people.includes(b));
+    if (other) {
+      const k = other.people.indexOf(b);
+      other.people[k] = a;
+      a.g.position.copy(b.g.position);
+    } else a.g.visible = false;
+    q.people[q.people.length - 1] = b;
+    b.g.visible = true;
+    b.g.rotation.y = Math.PI;
+    b.g.position.set(q.x, 0, q.tail - 1.04);
+  }
+}
+function joke(actor, i) {
+  cue(actor ? "news" : "sir", i);
+  say(jokes[actor][i]);
+  until = performance.now() + 3400;
+}
+function clearLine(q) {
+  q.done = true;
+  cleared++;
+  show("play");
+}
+function bell(q) {
+  show("bell");
+  const delay = 2.5 + rng() * 1.6;
+  mini = { delay, t: 0, q };
+  popup(
+    "এক মিনিট ভাই",
+    '<div id="files">📁</div>একাধিক ফাইল দেখলেই ঘণ্টা বাজান!',
+    [
+      [
+        "🔔 ঘণ্টা • Space",
+        () => finishBell(mini.t >= delay && mini.t <= delay + 1.05),
+      ],
+    ],
+  );
+  cue("news", 4);
+}
+function finishBell(ok) {
+  const q = mini.q;
+  mini = null;
+  panel.close();
+  clearLine(q);
+  if (ok) {
+    beep(985);
+    stamp("ধরা!", true);
+    highlights.push("বারো ফাইলসহ এক মিনিট ভাই আটক");
+    headline = "বারো ফাইলসহ এক মিনিট ভাই আটক";
+    joke(0, 5);
+  } else {
+    seconds -= 3;
+    pera += 3;
+    stamp("−৩ সেঃ", false);
+    cue("fx", 1);
+    say("বারোটা ফাইল ঢুকে গেল!");
+  }
+}
+function papers() {
+  show("paper");
+  const red = Math.floor(rng() * 3);
+  mini = { t: 0, red };
+  popup("ফ্যান ফুল স্পিড!", '<div id="wind"></div>লাল সিলের কাগজ ধরুন • ১ ২ ৩', []);
+  const wind = $("wind");
+  for (let i = 0; i < 3; i++) {
+    let b = document.createElement("button");
+    b.textContent = i === red ? "🔴" : "🔵";
+    b.onclick = () => finishPaper(i === red);
+    wind.append(b);
+  }
+  cue("news", 5);
+}
+function finishPaper(ok) {
+  mini = null;
+  panel.close();
+  show("play");
+  copies++;
+  if (ok) {
+    stamp("কপি রেডি!", true);
+    cue("fx", 2);
+  } else {
+    seconds -= 2;
+    stamp("−২ সেঃ", false);
+    highlights.push("ফাইলের বদলে বাজারের লিস্ট জমা");
+    headline = "ফাইলের বদলে বাজারের লিস্ট জমা";
+    joke(0, 4);
+  }
+  story.kind = "back";
+}
+function reserve(q) {
+  show("reserve");
+  popup("ছাতাও লাইনে!", "কপি আনতে হবে। জায়গা রাখবেন?", [
+    ["📂 ফাইল রাখি • −২ সেঃ", () => go(true)],
+    ["☂ ছাতার সাথে রেস!", () => go(false)],
+  ]);
+  cue("sir", 2);
+  function go(save) {
+    clearLine(q);
+    fold = save;
+    story = { kind: "copy", t: 0, q };
+    folder.visible = save;
+    umbrella.visible = true;
+    folder.position.set(q.x, 0, -3.12);
+    if (save) {
+      seconds -= 2;
+      pera += 2;
+    }
+    say(save ? "জায়গা রাখা আছে। কপি আনুন!" : "৯ সেকেন্ডে কপি নিয়ে ফিরুন!");
+  }
+}
+function chase() {
+  story = { kind: "chase", t: 0 };
+  mug.visible = true;
+  joke(1, 3);
+}
+function stories(dt) {
+  if (!story) return;
+  const a = story;
+  a.t += dt;
+  if (a.kind === "chase") {
+    const k = Math.min(1, Math.max(0, (a.t - 3) / 2));
+    const p = clerks[2];
+    p.rotation.y = k < 0.5 ? Math.PI / 2 : 0;
+    p.position.set(
+      5 + 2.55 * Math.min(1, k * 2) - 1.65 * Math.max(0, k * 2 - 1),
+      0,
+      -5.5 + 7.48 * Math.max(0, k * 2 - 1),
+    );
+    if (k === 1) {
+      a.kind = "tea";
+      joke(0, 3);
+      headline = "স্যারকে মিটিংয়ে পাওয়া গেল চায়ের দোকানে";
+    }
+  } else if (a.q) {
+    const k = Math.min(1, a.t / 9);
+    umbrella.position.set(
+      a.q.x + (fold ? 0.86 : 0),
+      0.1 * Math.abs(Math.sin(a.t * 7)),
+      a.q.tail + (-3 - a.q.tail) * k,
+    );
+    umbrella.rotation.z = 0.17 * Math.sin(a.t * 6);
+  }
+}
+function storyUse() {
+  if (story.kind === "copy") return papers();
+  if (story.kind === "back") {
+    const lost = !fold && story.t >= 9;
+    if (lost) {
+      seconds -= 3;
+      pera += 3;
+    }
+    headline = lost
+      ? "ছাতার কাছে হেরে দ্বিতীয় হলেন নাগরিক"
+      : "ছাতাকে পেছনে ফেলে জয়!";
+    highlights.push(headline);
+    joke(1, lost ? 1 : 0);
+    stamp(lost ? "−৩ সেঃ" : "ছাতা আউট!", !lost);
+    umbrella.visible = folder.visible = false;
+    story = null;
+    return;
+  }
+  if (story.kind === "chase" && story.t > 3) {
+    say("স্যার চায়ের দোকানে যাচ্ছেন!");
+    return;
+  }
+  if (story.kind === "tea") {
+    teas++;
+    headline = "চায়ের দোকানে ফাইল পাস!";
+  } else headline = "চায়ের আগেই স্যারকে ধরে ফেললেন!";
+  highlights.push(headline);
+  story = null;
+  visits++;
+  advance(headline);
+}
+function specialTick(dt) {
+  if (!mini) return;
+  mini.t += dt;
+  if (state === "bell") {
+    if (mini.t >= mini.delay) $("files").textContent = "📁📁📁";
+    if (mini.t > mini.delay + 1.05) finishBell(false);
+  } else if (state === "paper") {
+    Array.from($("wind").children).forEach((b, i) => {
+      const a = mini.t * 2 + (i * 2 * Math.PI) / 3;
+      b.style.transform =
+        "translate(" +
+        Math.cos(a) * 97 +
+        "px," +
+        Math.sin(a) * 47 +
+        "px) rotate(" +
+        Math.sin(a) * 15 +
+        "deg)";
+    });
+    if (mini.t > 5) finishPaper(false);
+  }
+}
+let format = 0,
+  highlights = [];
+try {
+  format = Number(sessionStorage.getItem("nextEdition")) || 0;
+} catch {}
+function receipt(win) {
+  const ed = format;
+  format = (format + 1) % 3;
+  try {
+    sessionStorage.setItem("nextEdition", format);
+  } catch {}
+  const elapsed = Math.ceil(
+    limit + (flight < 0 ? 3 : 0) - Math.max(0, seconds),
+  );
+  const result = win ? "ফাইল পাস" : "কালকে আসেন";
+  const fact =
+    highlights[ed % Math.max(1, highlights.length)] ||
+    (win ? headline : "অফিস বন্ধ, ফাইল এখনো ভেতরে");
+  const original = [
+    win
+      ? "ঘটনার সত্যতা মানতে নারাজ পাশের কাউন্টার।"
+      : "আগামীকালও আজকের মতোই কাল আসতে বলা হবে।",
+    win
+      ? "তিন সিলে জয়! ম্যাচসেরা সেই নীল ফাইল।"
+      : "সময় শেষ! রিপ্লেতে দেখা গেল ঘড়িটাই দৌড়াইছে।",
+    win
+      ? "অভিনয়ে আপনি। খলনায়কের ভূমিকায় ঘড়ি।"
+      : "নায়ক ফিরবেন দ্বিতীয় পর্বে। স্যার ফিরবেন চায়ের পরে।",
+  ][ed];
+  const variants = [
+    win
+      ? [
+          "সিল দেখে নিজের চোখকে অবিশ্বাস করলেন আবেদনকারী।",
+          "দ্রুত কাজ হওয়ায় তদন্ত কমিটি গঠনের দাবি।",
+        ]
+      : ["ফাইল আছে, স্যার আছেন, শুধু সময়টা নাই।", "সুখবর! কালকেও দরজা খোলা থাকবে।"],
+    win
+      ? ["আজকের পিচে সিল ভালোই ঘুরছে!", "শেষ হাসি নীল ফাইলের, চায়ের কাপ হতাশ।"]
+      : [
+          "অফিস সময়ের কাছে হেরে গেল স্বপ্নের একাদশ।",
+          "বৃষ্টি নয়, চা বিরতিতে ম্যাচের ইতি।",
+        ],
+    win
+      ? [
+          "এক ফাইল, তিন সিল। দর্শকের চোখে জল।",
+          "সুখের সমাপ্তি। চাচার ছাতা ফেরতযোগ্য।",
+        ]
+      : ["শেষ দৃশ্যে দরজা বন্ধ। চলবে…", "কাগজ ছিল, কপাল ছিল না।"],
+  ][ed];
+  const punch = [original, ...variants][Math.floor(Math.random() * 3)];
+  const card = document.createElement("canvas");
+  card.width = 840;
+  card.height = 890;
+  const c = card.getContext("2d");
+  const [bg, ink, accent] = [
+    ["#fff2ce", "#1f2626", "#af221c"],
+    ["#112354", "#fff7cb", "#60edb3"],
+    ["#42143a", "#fff5dd", "#ffc246"],
+  ][ed];
+  function rect(x, y, w, h, color) {
+    c.fillStyle = color;
+    c.fillRect(x, y, w, h);
+  }
+  function line(txt, y, size, color = ink, max = 752) {
+    c.textAlign = "center";
+    c.fillStyle = color;
+    c.font = "bold " + size + 'px "Nirmala UI",sans-serif';
+    c.fillText(txt, 420, y, max);
+  }
+  rect(0, 0, 840, 890, bg);
+  if (ed === 0) {
+    rect(24, 24, 792, 91, accent);
+    line("●  আজবপুর সংবাদ  /  ব্রেকিং", 87, 46, bg);
+    for (let y of [139, 145, 489, 495]) rect(36, y, 768, 3, ink);
+    line(fact, 238, 56);
+    line(punch, 321, 35);
+    line(result, 445, 88, accent);
+  } else if (ed === 1) {
+    rect(0, 0, 840, 108, accent);
+    line("লাইভ  •  সিল প্রিমিয়ার লিগ", 74, 52, bg);
+    line("নাগরিক  বনাম  পৌরসভা", 184, 39);
+    rect(62, 218, 716, 126, "#243f81");
+    line(bn(seals) + " / ৩   •   " + result, 308, 76, accent);
+    line(fact, 411, 43);
+    line(punch, 474, 34, accent);
+  } else {
+    for (let x = 10; x < 840; x += 43) {
+      rect(x, 12, 27, 20, ink);
+      rect(x, 858, 27, 20, ink);
+    }
+    line("আজবপুর টকিজ পরিবেশিত", 96, 36);
+    c.save();
+    c.translate(420, 210);
+    c.rotate(-0.065);
+    c.translate(-420, -210);
+    line(win ? "সিল নাম্বার থ্রি" : "ফিরে আয় কাল", 229, 93, accent);
+    c.restore();
+    line(fact, 325, 49);
+    line(punch, 402, 35);
+    line(result, 484, 51, accent);
+  }
+  line(fileTitle, 568, 39);
+  line(
+    "সিল " +
+      bn(seals) +
+      "/৩    •    সময় " +
+      bn(elapsed) +
+      " সেঃ    •    প্যারা " +
+      bn(pera) +
+      " সেঃ",
+    641,
+    40,
+    accent,
+  );
+  line(
+    "ফটোকপি " +
+      bn(copies) +
+      "   /   চা " +
+      bn(teas) +
+      "   /   পাল্টা জবাব " +
+      bn(wins),
+    702,
+    32,
+  );
+  rect(40, 741, 760, 3, accent);
+  line(
+    (dayMode ? "আজকের প্যারা" : "কালকে আসেন") +
+      "  •  " +
+      (win ? "আমার সময় হারাতে পারবি?" : "তুই পারলে করে দেখা!"),
+    813,
+    37,
+  );
+  const url = new URL(location.href);
+  url.search = new URLSearchParams({
+    v: "stories07",
+    round: seed,
+    time: limit,
+    daily: dayMode ? 1 : 0,
+  });
+  popup(result, '<div id="card"></div><small id="feedback"></small>', [
+    [
+      dayMode ? "আবার খেলি" : "নতুন ফাইল",
+      () =>
+        dayMode
+          ? run(seed, true)
+          : run(1 + Math.floor(Math.random() * 4294967294)),
+    ],
+    ["মেনু", home],
+  ]);
+  $("card").append(card);
+  card.setAttribute("aria-label", result + " • " + fact + " • " + punch);
+  const save = document.createElement("a");
+  save.download = "kalke-ashen-" + seed + ".png";
+  save.href = card.toDataURL();
+  save.textContent = "↓ রসিদ";
+  const share = document.createElement("button");
+  share.textContent = "বন্ধুকে চ্যালেঞ্জ";
+  share.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(url.href);
+      $("feedback").textContent = "একই রাউন্ডের লিংক কপি হয়েছে!";
+    } catch {
+      const input = document.createElement("input");
+      input.value = url.href;
+      $("feedback").replaceChildren(input);
+      input.select();
+    }
+  };
+  $("card").append(save, share);
+}
+
 onresize();
 home();
 let last = performance.now();
 function frame(t) {
   let dt = Math.min(0.1, (t - last) / 1000);
   last = t;
-  fans.forEach((f) => (f.rotation.y = t * 0.002));
+  specialTick(dt);
+  fans.forEach((f) => (f.rotation.y = t * (state === "paper" ? 0.02 : 0.002)));
   const wide = state === "menu" ? 52 : camera.aspect < 1 ? 94 : 76;
   if (camera.fov !== wide) {
     camera.fov = wide;
@@ -1297,4 +1750,3 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-

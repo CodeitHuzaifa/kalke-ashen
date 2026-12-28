@@ -357,6 +357,80 @@
         font-size: 14px;
       }
     }
+
+    aside {
+      margin-bottom: 14px;
+      font-size: 0.85em;
+    }
+    #files {
+      text-align: center;
+      font-size: 2.6em;
+    }
+    #wind {
+      height: 180px;
+      position: relative;
+    }
+    #wind button {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 57px;
+      height: 70px;
+      margin: -35px -28px;
+      padding: 0;
+      background: #fff3ca;
+      border-radius: 4px;
+      border: 2px solid #dba362;
+      box-shadow: 0 5px #8a6237;
+    }
+    #card canvas {
+      position: static;
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 46dvh;
+      margin: 6px auto;
+    }
+    #card {
+      text-align: center;
+    }
+    #card a {
+      color: #ffdf7a;
+    }
+    #card button {
+      width: auto;
+      margin-left: 14px;
+    }
+    #panel:has(#card) {
+      padding: 14px;
+      text-align: center;
+      font-size: 16px;
+    }
+    #panel:has(#card) > button {
+      width: 45%;
+      margin: 7px 2%;
+    }
+    #feedback input {
+      user-select: text;
+    }
+    @media (max-height: 550px) {
+      #menu {
+        padding: 1vh 5vw;
+      }
+      #menu h1 {
+        font-size: 12vh;
+      }
+      #menu #start {
+        margin: 0.5em 0;
+      }
+      #menu aside {
+        margin-bottom: 6px;
+      }
+      #menu button {
+        padding: 0.33em 0.64em;
+      }
+    }
   </style>
   <canvas id="world"></canvas>
   <div id="reaction"></div>
@@ -365,12 +439,16 @@
     <h1>কালকে আসেন</h1>
     <div>তিনটা সিল। তিনটা লাইন। ছাতাও কি লাইনে দাঁড়ায়?</div>
     <button id="start" class="gold">অফিসে ঢুকুন　▶</button>
+    <aside>
+      <button id="daily">★ আজকের প্যারা · ৬০ সেঃ</button
+      ><button hidden id="friend">বন্ধুর চ্যালেঞ্জ</button>
+    </aside>
     <nav>
       <button id="help">কীভাবে খেলবেন</button
       ><button id="mode">সময় · ৬০ সেকেন্ড</button>
     </nav>
     <button class="corner" id="settings">⚙ সেটিংস</button
-    ><button id="version">আপডেট　 •　 v0.6</button>
+    ><button id="version">আপডেট　 •　 v0.7</button>
   </section>
   <section id="hud" hidden>
     <div id="stats" class="chip"></div>
@@ -382,5 +460,5 @@
   </section>
   <dialog id="panel"></dialog>
   <script src="three.min.js"></script>
-  <script src="game.js?v=voice06"></script>
+  <script src="game.js?v=stories07"></script>
 </html>
