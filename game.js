@@ -474,6 +474,7 @@ function animateLines(dt, t) {
 }
 function joinLine(q) {
   const id = q.people.at(-1).i;
+  if (id === 2) return film(q);
   if (id === 0) return bell(q);
   if (id === 1) return reserve(q);
   const { v, g } = q.people.at(-1);
@@ -506,15 +507,7 @@ function joinLine(q) {
       () => resolve(true),
     ],
   ]);
-  if (id === 2) {
-    cue("sir", 1);
-    panel
-      .querySelector("h2")
-      .insertAdjacentHTML(
-        "afterend",
-        "<div class=speech>" + jokes[0][1] + "</div>",
-      );
-  } else speak("line", visitors.indexOf(v));
+  speak("line", visitors.indexOf(v));
 }
 const hero = person(0, 3, 0xffb310, true);
 const marker = group(scene, 0, 0, 0);
@@ -588,7 +581,7 @@ function loadSounds() {
   if (!sound || !window.AudioContext) return;
   audio ??= new AudioContext();
   if (audio.state === "suspended") audio.resume().catch(() => {});
-  for (const name of ["office", "line", "fx", "sir", "news"]) {
+  for (const name of ["office", "line", "fx", "sir", "news", "meme"]) {
     if (clips[name]) continue;
     clips[name] = fetch("audio/" + name + ".mp3")
       .then((r) => r.arrayBuffer())
@@ -618,7 +611,14 @@ async function cue(name, index, rate = 1) {
   volume.gain.value = isVoice ? 0.96 : 0.46;
   source.connect(volume).connect(audio.destination);
   if (isVoice) speech = source;
-  const span = name === "sir" || name === "news" ? 4.5 : isVoice ? 3 : 2;
+  const span =
+    name === "meme"
+      ? 4
+      : name === "sir" || name === "news"
+        ? 4.5
+        : isVoice
+          ? 3
+          : 2;
   source.start(0, index * span, span - 0.03);
 }
 function speak(name, i) {
@@ -713,7 +713,7 @@ $("mode").onclick = () => {
 $("version").onclick = () =>
   popup(
     "আপডেট",
-    "<p>v0.7 • আজকের প্যারা</p>ছাতার রেস, ফাইল ধরুন, ঘণ্টা বাজান, স্যারকে ধরুন। তিন রকম রসিদ!<p>v0.6 • অফিসের আওয়াজ</p>বাংলা কণ্ঠ, নতুন সাউন্ড, ওয়াইড ক্যামেরা। ১ বা ২ দিয়ে জবাব দিন।<p>v0.5 • পাল্টা জবাব</p>পরপর দুইবার সবুজে থামান। দ্বিতীয়বার গতি বাড়বে, লক্ষ্য ছোট হবে।<p>v0.4 • লাইনের প্যারা</p>তিন লাইনে বারো চরিত্র। কার কথায় কয় সেকেন্ড গেল, দেখুন রসিদে।<p>v0.3 • আজকে আবার কী ঝামেলা?</p>নতুন ফাইল, মামার চা, পাল্টা জবাব আর ভোগান্তির রসিদ।<p>২৭ ডিসেম্বর ২০২৬ • v0.2</p>থ্রিডি অফিস, হাঁটা ও দৌড়, টাচ কন্ট্রোল, ফটোকপি আর দুই রকম সময়সীমা।<p>v0.1 • প্রথম কাউন্টার গেম</p>",
+    "<p>v0.71 • রিলস রাফির ক্যামেরা ফাঁকি দিন!</p><p>v0.7 • আজকের প্যারা</p>ছাতার রেস, ফাইল ধরুন, ঘণ্টা বাজান, স্যারকে ধরুন। তিন রকম রসিদ!<p>v0.6 • অফিসের আওয়াজ</p>বাংলা কণ্ঠ, নতুন সাউন্ড, ওয়াইড ক্যামেরা। ১ বা ২ দিয়ে জবাব দিন।<p>v0.5 • পাল্টা জবাব</p>পরপর দুইবার সবুজে থামান। দ্বিতীয়বার গতি বাড়বে, লক্ষ্য ছোট হবে।<p>v0.4 • লাইনের প্যারা</p>তিন লাইনে বারো চরিত্র। কার কথায় কয় সেকেন্ড গেল, দেখুন রসিদে।<p>v0.3 • আজকে আবার কী ঝামেলা?</p>নতুন ফাইল, মামার চা, পাল্টা জবাব আর ভোগান্তির রসিদ।<p>২৭ ডিসেম্বর ২০২৬ • v0.2</p>থ্রিডি অফিস, হাঁটা ও দৌড়, টাচ কন্ট্রোল, ফটোকপি আর দুই রকম সময়সীমা।<p>v0.1 • প্রথম কাউন্টার গেম</p>",
     [["ঠিক আছে", noop]],
   );
 function show(s) {
@@ -942,8 +942,10 @@ function sendAway(event, missed) {
   }
   detour = event[3];
   trips++;
-  if (missed) joke(0, 0);
-  else say(event[4]);
+  if (missed) {
+    meme(1);
+    stamp("😤 রাগ করলা?", false);
+  } else say(event[4]);
 }
 let hitCount, sweepMs, width, reverse, displayed, pressedAt;
 function newSweep() {
@@ -1006,6 +1008,11 @@ function challenge(event) {
   };
   btn.onkeydown = (e) => {
     if (mini && !e.repeat) {
+      if (state === "film") {
+        if (["KeyA", "ArrowLeft", "Digit1"].includes(e.code)) mini.lane = 0;
+        if (["KeyD", "ArrowRight", "Digit2"].includes(e.code)) mini.lane = 2;
+        return;
+      }
       if (state === "bell" && e.code === "Space") {
         e.preventDefault();
         panel.querySelector("button").click();
@@ -1072,6 +1079,11 @@ function use() {
 $("use").onclick = use;
 onkeydown = (e) => {
   if (mini && !e.repeat) {
+    if (state === "film") {
+      if (["KeyA", "ArrowLeft", "Digit1"].includes(e.code)) mini.lane = 0;
+      if (["KeyD", "ArrowRight", "Digit2"].includes(e.code)) mini.lane = 2;
+      return;
+    }
     if (state === "bell" && e.code === "Space") {
       e.preventDefault();
       panel.querySelector("button").click();
@@ -1437,11 +1449,11 @@ function finishPaper(ok) {
 }
 function reserve(q) {
   show("reserve");
-  popup("ছাতাও লাইনে!", "কপি আনতে হবে। জায়গা রাখবেন?", [
+  popup("চৌধুরী সাহেব!", "ফটোকপি কই? লাইনে জায়গা রাখবেন?", [
     ["📂 ফাইল রাখি • −২ সেঃ", () => go(true)],
     ["☂ ছাতার সাথে রেস!", () => go(false)],
   ]);
-  cue("sir", 2);
+  meme(3);
   function go(save) {
     clearLine(q);
     fold = save;
@@ -1501,7 +1513,7 @@ function storyUse() {
       ? "ছাতার কাছে হেরে দ্বিতীয় হলেন নাগরিক"
       : "ছাতাকে পেছনে ফেলে জয়!";
     highlights.push(headline);
-    joke(1, lost ? 1 : 0);
+    meme(0);
     stamp(lost ? "−৩ সেঃ" : "ছাতা আউট!", !lost);
     umbrella.visible = folder.visible = false;
     story = null;
@@ -1520,9 +1532,72 @@ function storyUse() {
   visits++;
   advance(headline);
 }
+
+function meme(i) {
+  cue("meme", i);
+  say(
+    [
+      "মুরুব্বি মুরুব্বি! উঁহু উঁহু!",
+      "রাগ করলা?",
+      "নাটক কম করো প্রিয়!",
+      "চৌধুরী সাহেব! ফটোকপি কই?",
+    ][i],
+  );
+  until = performance.now() + 3000;
+}
+function film(q) {
+  show("film");
+  q.people.at(-1).g.rotation.y = 0;
+  mini = { q, t: 0, lane: 1, side: rng() < 0.5 ? 0 : 2 };
+  popup(
+    "রিলস রাফি • 🔴 REC",
+    '<b>নাটক কম করো প্রিয়!</b><p>লাল ফ্রেম সরলে উল্টো পাশ বাছুন!</p><div id="reel"><i></i><i></i><i></i></div><progress id="flash" max="3.6"></progress>',
+    [],
+  );
+  const reel = $("reel");
+  [...reel.children].forEach((el, i) => {
+    el.onpointerdown = () => (mini.lane = i);
+  });
+  for (let i of [0, 2]) {
+    let b = document.createElement("button");
+    b.style.width = "48%";
+    b.textContent = i ? "ডানে →" : "← বামে";
+    b.onclick = () => (mini.lane = i);
+    panel.append(b);
+  }
+  meme(2);
+}
+function filmTick() {
+  const m = mini,
+    cameraLane = m.t < 1.3 ? 1 : m.side;
+  $("flash").value = m.t;
+  [...$("reel").children].forEach((el, i) => {
+    el.classList.toggle("recording", i === cameraLane);
+    el.textContent =
+      (i === cameraLane ? "📹" : "") + (i === m.lane ? "🧍" : "");
+  });
+  if (m.t < 3.6) return;
+  const caught = m.lane === cameraLane || m.lane === 1;
+  panel.close();
+  mini = null;
+  clearLine(m.q);
+  if (caught) {
+    seconds -= 3;
+    pera += 3;
+  }
+  const line = caught
+    ? "অফিসে এসে রিলসের নায়ক!"
+    : "ক্যামেরা ফাঁকি দিয়ে লাইন পাস!";
+  highlights.push(line);
+  stamp(caught ? "আরেক টেক! −৩" : "ফ্রেমের বাইরে!", !caught);
+  cue("fx", caught ? 1 : 0);
+  if (seconds <= 0) return end(false, line);
+  chase();
+}
 function specialTick(dt) {
   if (!mini) return;
   mini.t += dt;
+  if (state === "film") return filmTick();
   if (state === "bell") {
     if (mini.t >= mini.delay) $("files").textContent = "📁📁📁";
     if (mini.t > mini.delay + 1.05) finishBell(false);
@@ -1675,7 +1750,7 @@ function receipt(win) {
   );
   const url = new URL(location.href);
   url.search = new URLSearchParams({
-    v: "stories07",
+    v: "memes071",
     round: seed,
     time: limit,
     daily: dayMode ? 1 : 0,
@@ -1750,3 +1825,4 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+

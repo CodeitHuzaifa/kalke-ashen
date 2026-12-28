@@ -431,6 +431,30 @@
         padding: 0.33em 0.64em;
       }
     }
+
+    #reel {
+      display: flex;
+      gap: 4px;
+    }
+    #reel i {
+      cursor: pointer;
+      display: grid;
+      place-content: center;
+      flex: 1;
+      height: 96px;
+      background: #27544d;
+      border: 3px solid transparent;
+      border-radius: 10px;
+      font-size: 25px;
+    }
+    #reel i.recording {
+      border-color: #ff5454;
+      background: #9d303b;
+    }
+    #flash {
+      width: 100%;
+      accent-color: gold;
+    }
   </style>
   <canvas id="world"></canvas>
   <div id="reaction"></div>
@@ -448,7 +472,7 @@
       ><button id="mode">সময় · ৬০ সেকেন্ড</button>
     </nav>
     <button class="corner" id="settings">⚙ সেটিংস</button
-    ><button id="version">আপডেট　 •　 v0.7</button>
+    ><button id="version">আপডেট　 •　 v0.71</button>
   </section>
   <section id="hud" hidden>
     <div id="stats" class="chip"></div>
@@ -460,5 +484,5 @@
   </section>
   <dialog id="panel"></dialog>
   <script src="three.min.js"></script>
-  <script src="game.js?v=stories07"></script>
+  <script src="game.js?v=memes071"></script>
 </html>
