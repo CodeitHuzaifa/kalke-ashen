@@ -475,7 +475,7 @@ function joinLine(q) {
   const { v, g } = q.people.at(-1);
   g.rotation.y = 0;
   show("queue");
-  beep(310);
+
   const wait = q.people.length - 1;
   const chance = limit === 30 ? 0.7 : 0.55;
   function resolve(risk) {
@@ -487,31 +487,21 @@ function joinLine(q) {
     pera += Math.min(cost, Math.ceil(seconds));
     seconds -= cost;
     show("play");
+    cue("fx", lucky ? 3 : cost === 5 ? 1 : 0, lucky ? 1.24 : 1);
+    stamp(lucky ? "লাইন ফাঁকা!" : "−" + bn(cost) + " সেঃ", lucky);
     const result = risk ? v[lucky ? 5 : 6] : "লাইন আগাইল। এবার আপনার পালা!";
     if (seconds <= 0) return end(false, result);
     say(result + (cost ? " (−" + bn(cost) + " সেঃ)" : ""));
   }
-  popup(
-    v[0],
-    "<small>" +
-      names[currentDesk()] +
-      " • সামনে " +
-      bn(q.people.length) +
-      " জন • " +
-      v[1] +
-      '</small><p class="quote">“' +
-      v[2] +
-      "”</p><small>ঘড়ি থেমে আছে • জবাব বাছুন</small>",
+  popup(v[0], "", [
+    ["১ • অপেক্ষা  −" + bn(wait) + " সেঃ", () => resolve(false)],
     [
-      [v[3] + " (−" + bn(wait) + " সেঃ)", () => resolve(false)],
-      [
-        v[4] + " • " + bn(Math.round(chance * 100)) + "% ফ্রি, নইলে −৫ সেঃ",
-        () => resolve(true),
-      ],
+      "২ • ঝুঁকি " + bn(Math.round(chance * 100)) + "% ফ্রি / −৫",
+      () => resolve(true),
     ],
-  );
+  ]);
+  speak("line", visitors.indexOf(v));
 }
-
 const hero = person(0, 3, 0xffb310, true);
 const marker = group(scene, 0, 0, 0);
 shape(
@@ -549,6 +539,98 @@ let state = "menu",
   route = [],
   sound = true,
   audio;
+const clips = {},
+  captions = [
+    [
+      "স্যার পাঁচ মিনিট আগে চা খাইতে গেছেন!",
+      "অনলাইনে দিছেন? প্রিন্ট কই?",
+      "ফাইলটা সিঙ্গারার নিচে দেখেন।",
+      "আপনার ছবি কই? সেলফি চলবে না!",
+      "নাটক চলে, সার্ভার চলে না!",
+      "কলমটা কে নিল রে ভাই?",
+      "শার্ট মিলছে, নাম মিলে নাই!",
+      "কপিরও একটা কপি লাগবে!",
+      "সিল নেন। কাউরে বইলেন না!",
+      "অফিস বন্ধ! কালকে আসেন!",
+      "আরে, আজকেই কাজ হইয়া গেল!",
+    ],
+    [
+      "এক মিনিট ভাই! ফাইল মাত্র বারোটা!",
+      "চাচার ছাতাও লাইনে দাঁড়ায়!",
+      "ভাই রিলস বানায়, লাইন আগায় না!",
+      "বড় হাতের অক্ষর! হাত মাপতেছে!",
+      "লাইনে ভোট! মার্কা চায়ের কাপ!",
+      "ছোট ভয়েস মেসেজ, মাত্র আট মিনিট!",
+      "দুই কপিতেই চায়ের দাগ!",
+      "লাইনে দাঁড়ায়া বিসিএস পরীক্ষা!",
+      "বেঞ্চটা গাছ থাকতে চাচা আসছে!",
+      "ছবি তুলতে আইসা ফটোশুট!",
+      "স্যার চেনে! তাই ভাই পালায়!",
+      "টোকেন নয়, না ষাট? উল্টা ধরছেন!",
+    ],
+  ];
+let speech;
+function loadSounds() {
+  if (!sound || !window.AudioContext) return;
+  audio ??= new AudioContext();
+  if (audio.state === "suspended") audio.resume().catch(() => {});
+  for (const name of ["office", "line", "fx"]) {
+    if (clips[name]) continue;
+    clips[name] = fetch("audio/" + name + ".mp3")
+      .then((r) => r.arrayBuffer())
+      .then((b) => audio.decodeAudioData(b))
+      .catch(() => {
+        delete clips[name];
+      });
+  }
+}
+let generation = 0;
+function stopVoice() {
+  generation++;
+  speech?.stop();
+  speech = null;
+}
+async function cue(name, index, rate = 1) {
+  if (!sound || !audio) return;
+  const isVoice = name !== "fx";
+  if (isVoice) stopVoice();
+  const ticket = generation;
+  const buffer = await clips[name];
+  if (!buffer || !sound || (isVoice && ticket !== generation)) return;
+  const source = audio.createBufferSource(),
+    volume = audio.createGain();
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  volume.gain.value = isVoice ? 0.96 : 0.46;
+  source.connect(volume).connect(audio.destination);
+  if (isVoice) speech = source;
+  source.start(0, index * (isVoice ? 3 : 2), isVoice ? 2.97 : 1.82);
+}
+function speak(name, i) {
+  cue(name, i);
+  const strip = document.createElement("div");
+  strip.className = "speech";
+  strip.textContent = captions[name === "office" ? 0 : 1][i];
+  panel.querySelector("h2").after(strip);
+}
+function stamp(text, good) {
+  let el = $("reaction");
+  el.textContent = text;
+  el.style.color = good ? "#a5ff8d" : "#ffab83";
+  el.animate(
+    [
+      {
+        opacity: 0,
+        transform: "translate(-50%,40%) scale(1.6) rotate(-12deg)",
+      },
+      { opacity: 1, offset: 0.18 },
+      { opacity: 1, offset: 0.74 },
+      { opacity: 0, transform: "translate(-50%,-60%) scale(.9) rotate(-5deg)" },
+    ],
+    { duration: 1050 },
+  );
+}
+
 function beep(freq) {
   if (!sound || !window.AudioContext) return;
   audio ??= new AudioContext();
@@ -567,12 +649,14 @@ function resetInput() {
   stick.firstChild.style.transform = "";
 }
 function popup(title, body, buttons) {
+  panel.classList.toggle("fast", state === "queue" || state === "talk");
   panel.innerHTML = "<h2>" + title + "</h2>" + body;
   buttons.forEach(([label, action], i) => {
     let b = document.createElement("button");
     b.textContent = label;
     if (!i) b.className = "gold";
     b.onclick = () => {
+      stopVoice();
       panel.close();
       action();
     };
@@ -604,7 +688,7 @@ $("settings").onclick = options;
 $("help").onclick = () =>
   popup(
     "কীভাবে খেলবেন",
-    "<p>হলুদ তীর দেখে কাউন্টারের কাছে যান। E বা কথা বলুন চাপুন। আগে লাইনের শেষে দাঁড়ান। জবাব বেছে নিন, তারপর কাউন্টারে যান। তিনটি সিল নিলেই জয়! ঝামেলায় পড়লে ঘুরে আসুন অথবা সবুজ ঘরে কাঁটা থামান। কথার সময় ঘড়ি থামে।</p><p>WASD / ↑ ↓ ← → অথবা জয়স্টিক দিয়ে হাঁটুন। স্ক্রিন টেনে চারপাশ দেখুন। Shift ধরে দৌড়ান। C দিয়ে ক্যামেরা বদলান। Esc দিয়ে থামুন।</p>",
+    "<p>হলুদ তীর দেখে কাউন্টারের কাছে যান। E বা কথা বলুন চাপুন। আগে লাইনের শেষে দাঁড়ান। জবাব বেছে নিন, তারপর কাউন্টারে যান। তিনটি সিল নিলেই জয়! ঝামেলায় পড়লে ঘুরে আসুন অথবা সবুজ ঘরে কাঁটা থামান। কথার সময় ঘড়ি থামে। উড়ন্ত হলুদ টোকেন ধরলে ৩ সেকেন্ড বোনাস!</p><p>WASD / ↑ ↓ ← → অথবা জয়স্টিক দিয়ে হাঁটুন। স্ক্রিন টেনে চারপাশ দেখুন। Shift ধরে দৌড়ান। C দিয়ে ক্যামেরা বদলান। Esc দিয়ে থামুন।</p>",
     [["বুঝেছি", noop]],
   );
 $("mode").onclick = () => {
@@ -614,7 +698,7 @@ $("mode").onclick = () => {
 $("version").onclick = () =>
   popup(
     "আপডেট",
-    "<p>v0.5 • পাল্টা জবাব</p>পরপর দুইবার সবুজে থামান। দ্বিতীয়বার গতি বাড়বে, লক্ষ্য ছোট হবে।<p>v0.4 • লাইনের প্যারা</p>তিন লাইনে বারো চরিত্র। কার কথায় কয় সেকেন্ড গেল, দেখুন রসিদে।<p>v0.3 • আজকে আবার কী ঝামেলা?</p>নতুন ফাইল, মামার চা, পাল্টা জবাব আর ভোগান্তির রসিদ।<p>২৭ ডিসেম্বর ২০২৬ • v0.2</p>থ্রিডি অফিস, হাঁটা ও দৌড়, টাচ কন্ট্রোল, ফটোকপি আর দুই রকম সময়সীমা।<p>v0.1 • প্রথম কাউন্টার গেম</p>",
+    "<p>v0.6 • অফিসের আওয়াজ</p>বাংলা কণ্ঠ, নতুন সাউন্ড, ওয়াইড ক্যামেরা। ১ বা ২ দিয়ে জবাব দিন।<p>v0.5 • পাল্টা জবাব</p>পরপর দুইবার সবুজে থামান। দ্বিতীয়বার গতি বাড়বে, লক্ষ্য ছোট হবে।<p>v0.4 • লাইনের প্যারা</p>তিন লাইনে বারো চরিত্র। কার কথায় কয় সেকেন্ড গেল, দেখুন রসিদে।<p>v0.3 • আজকে আবার কী ঝামেলা?</p>নতুন ফাইল, মামার চা, পাল্টা জবাব আর ভোগান্তির রসিদ।<p>২৭ ডিসেম্বর ২০২৬ • v0.2</p>থ্রিডি অফিস, হাঁটা ও দৌড়, টাচ কন্ট্রোল, ফটোকপি আর দুই রকম সময়সীমা।<p>v0.1 • প্রথম কাউন্টার গেম</p>",
     [["ঠিক আছে", noop]],
   );
 function show(s) {
@@ -625,19 +709,25 @@ function show(s) {
   marker.visible = ring.visible = s !== "menu";
 }
 function home() {
+  stopVoice();
   show("menu");
   queues = [];
+  token.visible = false;
   crowd.forEach(({ g }) => (g.visible = false));
   pos.set(0, 0, 3);
   hero.rotation.y = -0.34;
   hero.limbs.forEach((l) => (l.rotation.x = 0));
 }
 function start() {
+  stopVoice();
+  loadSounds();
   show("play");
   step = yaw = until = 0;
   seconds = limit;
   newCase();
   fillQueues();
+  flight = Math.PI / 3.2;
+  token.visible = true;
   pos.set(0, 0, 2.65);
   hero.rotation.y = Math.PI;
   beep(420);
@@ -816,10 +906,14 @@ function target() {
 function say(line) {
   notice = line;
   until = performance.now() + 2300;
-  beep(550);
 }
 function advance(line) {
-  if (route[step] < 3) seals++;
+  if (route[step] < 3) {
+    seals++;
+    cue("fx", 0);
+    stamp("সিল " + bn(seals) + "/৩", true);
+    if (seals < 3) cue("office", 8);
+  }
   returning = false;
   step++;
   if (step === route.length) return end(true, line);
@@ -827,7 +921,8 @@ function advance(line) {
 }
 function end(win, line) {
   show("end");
-  beep(win ? 940 : 122);
+  cue("fx", win ? 3 : 1);
+  cue("office", win ? 10 : 9);
   const rank = !win
     ? "আগামীকালের ভিআইপি"
     : pera >= 9
@@ -866,7 +961,7 @@ function end(win, line) {
       " বার<br>পাল্টা জবাবে জয় " +
       bn(wins) +
       "　 সময় " +
-      bn(Math.ceil(limit - Math.max(0, seconds))) +
+      bn(Math.ceil(limit + (flight < 0 ? 3 : 0) - Math.max(0, seconds))) +
       " সেকেন্ড</div>উপাধি • " +
       rank,
     [
@@ -877,6 +972,10 @@ function end(win, line) {
 }
 function sendAway(event, missed) {
   show("play");
+  if (missed) {
+    cue("fx", 1);
+    stamp("ধরা!", false);
+  }
   detour = event[3];
   trips++;
   say((missed ? "স্যার শুনলেন না! " : "") + event[4]);
@@ -955,7 +1054,12 @@ function use() {
   if (q) return joinLine(q);
   visits++;
   const desk = currentDesk();
-  if (desk === 3) copies++;
+  if (desk === 3) {
+    copies++;
+    cue("fx", 2, 1.55);
+    stamp("কপি রেডি!", true);
+  }
+  if (desk === 4) cue("fx", 1, 1.6);
   if (desk === 4) teas++;
   if (detour !== null) {
     detour = null;
@@ -983,24 +1087,24 @@ function use() {
       ][desk],
     );
   show("talk");
-  beep(260);
-  popup(
-    event[1],
-    "<small>" +
-      fileTitle +
-      " • " +
-      names[desk] +
-      ' • ঘড়ি থেমে আছে</small><p class="quote">“' +
-      event[2] +
-      "”</p>",
-    [
-      [event[4] + " →", () => sendAway(event, false)],
-      ["পাল্টা জবাব • “" + event[5] + "”", () => challenge(event)],
-    ],
-  );
+  popup(event[1], "", [
+    ["১ • " + event[4], () => sendAway(event, false)],
+    ["২ • পাল্টা জবাব ⚡", () => challenge(event)],
+  ]);
+  speak("office", incidents.indexOf(event));
 }
 $("use").onclick = use;
 onkeydown = (e) => {
+  if (
+    !e.repeat &&
+    panel.open &&
+    ["queue", "talk"].includes(state) &&
+    ["1", "2"].includes(e.key)
+  ) {
+    e.preventDefault();
+    panel.querySelectorAll("button")[Number(e.key) - 1].click();
+    return;
+  }
   if (e.repeat || panel.open || state !== "play") return;
   keys.add(e.code);
   if (e.code === "Escape" || e.code === "KeyP") pause();
@@ -1064,7 +1168,32 @@ function move(axis, v) {
 function pressed(a, b) {
   return +(keys.has(a) || keys.has(b));
 }
+// A loose token drifts across the open aisle once per file.
+const token = group(scene, 0, 0, 0);
+shape(token, 0, 0, 0, 0.9, 0.56, 0.06, 0xffbd00);
+sign(token, 0, 0, 0.04, 0.88, 0.54, "+৩", "#ffcd35", "#362412");
+token.visible = false;
+let flight = -1;
+function fly(dt) {
+  if (flight < 0) return;
+  flight += dt;
+  token.position.set(
+    4.2 * Math.sin(flight * 1.6),
+    1.15 + 0.2 * Math.sin(flight * 5),
+    1.53 + 0.20 * Math.sin(flight * 3),
+  );
+  token.rotation.z = Math.sin(flight * 6) * 0.24;
+  token.rotation.y = yaw;
+  if (Math.hypot(pos.x - token.position.x, pos.z - token.position.z) < 0.85) {
+    seconds += 3;
+    stamp("+৩ সেকেন্ড!", true);
+    cue("fx", 1, 1.85);
+    flight = -1;
+    token.visible = false;
+  }
+}
 function play(dt, t) {
+  fly(dt);
   seconds -= dt;
   if (seconds <= 0) return end(false);
   let x = joyX + pressed("KeyD", "ArrowRight") - pressed("KeyA", "ArrowLeft"),
@@ -1121,7 +1250,7 @@ function play(dt, t) {
     (8.45 - Math.sign(s) * pos.x) / (Math.abs(s) || 0.001),
     (6.95 - Math.sign(c) * pos.z) / (Math.abs(c) || 0.001),
   );
-  camera.position.set(pos.x + s * dist, 2.85 + dist * 0.32, pos.z + c * dist);
+  camera.position.set(pos.x + s * dist, 3.35 + dist * 0.32, pos.z + c * dist);
   const ahead = Math.min(1.25, dist * 0.38);
   camera.lookAt(pos.x - s * ahead, dist < 1.5 ? 0.45 : 1.42, pos.z - c * ahead);
 }
@@ -1138,6 +1267,11 @@ function frame(t) {
   let dt = Math.min(0.1, (t - last) / 1000);
   last = t;
   fans.forEach((f) => (f.rotation.y = t * 0.002));
+  const wide = state === "menu" ? 52 : camera.aspect < 1 ? 94 : 76;
+  if (camera.fov !== wide) {
+    camera.fov = wide;
+    camera.updateProjectionMatrix();
+  }
   if (state === "menu") {
     let portrait = camera.aspect < 1;
     camera.position.set(
@@ -1152,6 +1286,8 @@ function frame(t) {
     );
   } else if (state === "play") play(dt, t);
   if (state === "play") animateLines(dt, t);
+  if (state === "queue" || state === "talk") token.visible = false;
+  else if (state === "play") token.visible = flight >= 0;
   if (state === "challenge") {
     updateNeedle(t);
     requestAnimationFrame(frame);
@@ -1161,3 +1297,4 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+

@@ -313,8 +313,53 @@
         margin-top: 8px;
       }
     }
+
+    #reaction {
+      position: fixed;
+      top: 32%;
+      left: 50%;
+      pointer-events: none;
+      opacity: 0;
+      white-space: nowrap;
+      font-size: clamp(28px, 5vw, 60px);
+      text-shadow:
+        2px 3px 0 #341920,
+        -2px -2px 0 #341920;
+      transform: translateX(-50%) rotate(-6deg);
+    }
+    dialog.fast {
+      margin: auto auto 5vh;
+      width: min(560px, 95vw);
+      text-align: center;
+      padding: 14px;
+      background: #092e2bf5;
+    }
+    dialog.fast::backdrop {
+      background: linear-gradient(transparent 28%, #06171570);
+    }
+    .fast h2 {
+      font-size: 1.18em;
+    }
+    .fast button {
+      width: 48%;
+      vertical-align: middle;
+      margin: 9px 1% 3px;
+      font-size: 0.95em;
+      min-height: 54px;
+      padding: 0.55em;
+    }
+    .speech {
+      font-weight: 500;
+      font-size: 1.06em;
+    }
+    @media (max-width: 480px) {
+      .fast button {
+        font-size: 14px;
+      }
+    }
   </style>
   <canvas id="world"></canvas>
+  <div id="reaction"></div>
   <section id="menu">
     <small id="tag">আজবপুর পৌরসভা　 /　 নাগরিক সেবা</small>
     <h1>কালকে আসেন</h1>
@@ -325,7 +370,7 @@
       ><button id="mode">সময় · ৬০ সেকেন্ড</button>
     </nav>
     <button class="corner" id="settings">⚙ সেটিংস</button
-    ><button id="version">আপডেট　 •　 v0.5</button>
+    ><button id="version">আপডেট　 •　 v0.6</button>
   </section>
   <section id="hud" hidden>
     <div id="stats" class="chip"></div>
@@ -337,5 +382,5 @@
   </section>
   <dialog id="panel"></dialog>
   <script src="three.min.js"></script>
-  <script src="game.js?v=timing05"></script>
+  <script src="game.js?v=voice06"></script>
 </html>
